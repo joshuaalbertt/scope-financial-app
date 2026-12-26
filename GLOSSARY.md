@@ -52,10 +52,12 @@ Scope's financial management domain distinguishes actual cash, attributed owners
 
 **Viewer**: A member with read-only access to the workspace data they are authorized to see.
 
-**Inter-workspace Transfer**: The recorded movement of actual funds between the accounts represented by two workspaces, distinct from an **Ownership Transfer**.
+**Inter-workspace Transfer**: The recorded movement of actual funds between the accounts represented by two workspaces, which may use different base currencies. It is distinct from an **Ownership Transfer**.
 
 **Archived Category**: A category no longer available for new transactions but retained in historical records.
 
 **Scope Instance**: An independently self-hosted Scope deployment with its own users, workspaces, and financial records. _Avoid_: Workspace.
 
 **Instance Administrator**: The person responsible for access to a **Scope Instance**, including authorization of account registration, distinct from a **Workspace Owner**.
+
+**Actual Exchange Rate**: The realized rate calculated from the actual amounts exchanged in a cross-currency **Inter-workspace Transfer**, distinct from a market reference rate. _Avoid_: Live market rate.
