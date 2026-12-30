@@ -6,6 +6,8 @@ Scope's financial management domain distinguishes actual cash, attributed owners
 
 **Workspace**: A private or shared financial space representing exactly one real account or cash container in V1.
 
+**Closed Workspace**: A workspace soft-deleted by its Owner after settling all balances, debts and pending claims and releasing allocations. It is hidden from active lists and inaccessible through normal application routes; all workspace records and history are retained. _Avoid_: Permanent deletion of transactions.
+
 **Workspace Cash Balance**: The amount recorded as held in the real account represented by a **Workspace**. _Avoid_: Total wealth.
 
 **Member Balance**: A member's attributed share of the **Workspace Cash Balance**, which can be negative without creating a formal debt. _Avoid_: Personal bank balance.
