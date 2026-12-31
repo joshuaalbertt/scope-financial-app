@@ -65,7 +65,9 @@ def write(permission=None, *, both=False, party=False):
             if both:
                 require_permission(db, data.destination, Permission.CREATE)
             payload = {k: v for k, v in kw.items() if k not in ("db", "key")}
-            signature = digest(json.dumps(jsonable_encoder(payload), sort_keys=True))
+            signature = digest(
+                json.dumps(jsonable_encoder(payload, exclude_unset=True), sort_keys=True)
+            )
             ref = (db.uid, func.__name__, key)
             old = db.one(
                 "SELECT fingerprint,result FROM receipts WHERE actor=? AND operation=? AND request_key=?",

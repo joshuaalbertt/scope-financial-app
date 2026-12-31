@@ -19,6 +19,7 @@ from .common import (
     transaction,
     verify,
 )
+from .services.privacy import erase_personal
 
 router = APIRouter()
 Password = Annotated[SecretStr, Field(min_length=10, max_length=256)]
@@ -335,6 +336,7 @@ def remove_account(data: Delete, db: DB):
         "DELETE FROM membership_permissions WHERE membership_id IN (SELECT id FROM memberships WHERE user_id=?)",
         db.uid,
     )
+    erase_personal(db)
     # Remove private opening data. Shared records retain the original membership key.
     private = "SELECT w.id FROM workspaces w JOIN memberships m ON m.workspace_id=w.id WHERE m.user_id=? AND w.kind='private'"
     db.run(f"DELETE FROM opening_shares WHERE workspace_id IN ({private})", db.uid)

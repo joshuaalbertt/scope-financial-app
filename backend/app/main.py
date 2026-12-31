@@ -17,9 +17,12 @@ from .adjustments import router as adjustments
 from .common import transaction
 from .db import database_path, engine_for
 from .debts import router as debts
+from .exports import router as exports
 from .ledger import router as ledger
 from .photos import router as photos
 from .planning import router as planning
+from .preferences import router as preferences
+from .reports import router as reports
 from .transfers import router as transfers
 from .workspaces import router as workspaces
 
@@ -101,4 +104,7 @@ def create_app(path: Path | None = None, key: bytes | None = None):
     app.include_router(debts, prefix="/api/v1")
     app.include_router(adjustments, prefix="/api/v1")
     app.include_router(planning, prefix="/api/v1")
+    app.include_router(reports, prefix="/api/v1")
+    app.include_router(preferences, prefix="/api/v1")
+    app.include_router(exports, prefix="/api/v1")
     return app

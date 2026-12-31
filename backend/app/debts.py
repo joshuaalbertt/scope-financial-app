@@ -301,8 +301,10 @@ VISIBLE = """ FROM notifications n JOIN memberships m ON n.recipient=m.id JOIN w
 
 @router.get("/notifications")
 def inbox(db: DB):
+    prefs = db.one("SELECT lock_screen FROM preferences WHERE user_id=?", db.uid)
+    label = "Scope reminder" if prefs and prefs.lock_screen == "generic" else "Scope"
     return [
-        dict(**r, lock_screen="Scope")
+        dict(**r, lock_screen=label)
         for r in db.rows(
             "SELECT n.id,n.workspace_id,n.type,n.related_id,n.created_at,n.read_at"
             + VISIBLE
