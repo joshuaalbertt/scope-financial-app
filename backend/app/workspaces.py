@@ -11,7 +11,7 @@ import pycountry
 from fastapi import APIRouter, Header, Request
 from pydantic import Field, StrictBool, StringConstraints, field_validator
 
-from .common import DB, Body, check, digest, keyed, now
+from .common import DB, Body, RecordId, check, digest, keyed, now
 
 router = APIRouter()
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
@@ -221,7 +221,7 @@ def workspaces(db: DB):
 
 
 @router.get("/workspaces/{w}")
-def detail(w: int, db: DB):
+def detail(w: RecordId, db: DB):
     return summary(db, w)
 
 
@@ -273,7 +273,7 @@ def create(data: Create, db: DB, request_key: Annotated[UUID, Header(alias="Idem
 
 
 @router.patch("/workspaces/{w}")
-def update(w: int, data: Update, db: DB):
+def update(w: RecordId, data: Update, db: DB):
     actor = membership(db, w, True)
     check(data.currency is None or data.currency == actor.currency, 409, "currency_locked")
     zone = data.timezone or actor.timezone
@@ -288,7 +288,7 @@ def update(w: int, data: Update, db: DB):
 
 
 @router.get("/workspaces/{w}/memberships")
-def members(w: int, db: DB):
+def members(w: RecordId, db: DB):
     actor = membership(db, w)
     rows = db.rows(
         """SELECT m.id,m.role,m.status,u.display_name,t.balance
@@ -312,7 +312,7 @@ def members(w: int, db: DB):
 
 
 @router.patch("/workspaces/{w}/memberships/{m}/permissions")
-def grant(w: int, m: int, data: Grants, db: DB):
+def grant(w: RecordId, m: RecordId, data: Grants, db: DB):
     membership(db, w, True)
     check(target(db, w, m).role == "editor", 409, "editor_required")
     version = bump(db, w, data.version)
@@ -324,7 +324,7 @@ def grant(w: int, m: int, data: Grants, db: DB):
 
 
 @router.post("/workspaces/{w}/invitations", status_code=201)
-def invite(w: int, data: Invitation, request: Request, db: DB):
+def invite(w: RecordId, data: Invitation, request: Request, db: DB):
     actor = membership(db, w, True)
     check(actor.kind == "shared", 409, "private_workspace")
     t = now()
@@ -357,7 +357,7 @@ def invite(w: int, data: Invitation, request: Request, db: DB):
 
 
 @router.get("/workspaces/{w}/invitations")
-def invitations(w: int, db: DB):
+def invitations(w: RecordId, db: DB):
     membership(db, w, True)
     return db.rows(
         """SELECT id,role,expires_at FROM workspace_invitations WHERE workspace_id=?
@@ -368,7 +368,7 @@ def invitations(w: int, db: DB):
 
 
 @router.post("/workspaces/{w}/invitations/{iid}/revoke")
-def cancel_invite(w: int, iid: int, db: DB):
+def cancel_invite(w: RecordId, iid: RecordId, db: DB):
     membership(db, w, True)
     check(
         db.run(
@@ -442,17 +442,17 @@ def end_membership(db, w, m, data, emergency):
 
 
 @router.post("/workspaces/{w}/memberships/{m}/leave")
-def leave(w: int, m: int, data: Confirm, db: DB):
+def leave(w: RecordId, m: RecordId, data: Confirm, db: DB):
     return end_membership(db, w, m, data, False)
 
 
 @router.post("/workspaces/{w}/memberships/{m}/revoke")
-def revoke(w: int, m: int, data: Confirm, db: DB):
+def revoke(w: RecordId, m: RecordId, data: Confirm, db: DB):
     return end_membership(db, w, m, data, True)
 
 
 @router.post("/workspaces/{w}/memberships/{m}/transfer-owner")
-def transfer_owner(w: int, m: int, data: Confirm, db: DB):
+def transfer_owner(w: RecordId, m: RecordId, data: Confirm, db: DB):
     actor = membership(db, w, True)
     check(data.confirm, 422, "confirmation_required")
     check(actor.kind == "shared" and actor.id != m, 409, "invalid_successor")
@@ -477,7 +477,7 @@ def invalidate_invites(db, w):
 
 
 @router.post("/workspaces/{w}/close")
-def close(w: int, data: Confirm, db: DB):
+def close(w: RecordId, data: Confirm, db: DB):
     actor = membership(db, w, True)
     check(data.confirm, 422, "confirmation_required")
     settled(db, w)

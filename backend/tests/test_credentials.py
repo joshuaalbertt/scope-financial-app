@@ -2,7 +2,7 @@ import base64
 import secrets
 from io import BytesIO
 
-from conftest import login, register
+from conftest import auth, login, register
 from PIL import Image
 
 from app.common import transaction
@@ -40,7 +40,8 @@ def test_change_password_and_rotate(client, admin):
     assert client.post(path + "password", headers=h, json=dict(**body, new_password=new)).is_success
     assert client.get(path + "sessions", headers=h).status_code == 401
     assert login(client, data).status_code == 401
-    assert login(client, dict(data, password=new)).is_success
+    active = auth(login(client, dict(data, password=new)).json()["access_token"])
+    assert client.get(path + "sessions", headers=active).is_success
     with transaction(client.app.state.engine) as db:
-        db.run("UPDATE sessions SET expires_at=0")
-    assert client.get(path + "sessions", headers=h).status_code == 401
+        assert db.run("UPDATE sessions SET expires_at=0 WHERE revoked_at IS NULL").rowcount == 1
+    assert client.get(path + "sessions", headers=active).status_code == 401

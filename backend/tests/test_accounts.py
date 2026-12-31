@@ -91,3 +91,39 @@ def test_throttling_and_non_enumeration(client, admin):
     for _ in range(4):
         assert login(client, bad).status_code == 401
     assert login(client, bad).status_code == 429
+
+
+def test_expired_registration_does_not_create_user(client, admin):
+    _, h, _ = admin
+    invitation = client.post(base + "/admin/registration-invitations", headers=h).json()
+    with transaction(client.app.state.engine) as db:
+        db.run("UPDATE registration_invitations SET expires_at=0 WHERE id=?", invitation["id"])
+    payload = dict(**identity("late"), invitation_token=invitation["invitation_token"])
+    assert client.post(base + "/auth/register", json=payload).status_code == 400
+    with transaction(client.app.state.engine, False) as db:
+        assert not db.one("SELECT 1 FROM users WHERE email=?", payload["email"])
+        assert db.one("SELECT redeemed_at FROM registration_invitations").redeemed_at is None
+
+
+def test_last_admin_after_promotion(client, admin, monkeypatch):
+    from pathlib import Path
+
+    from app import admin as cli
+
+    info, h, _ = admin
+    other, successor, _ = register(client, h, "successor")
+    body = dict(password=info["password"], confirm=True)
+    assert client.post(base + "/me/delete", headers=h, json=body).json()["code"] == "last_admin"
+    answers = iter([info["email"], other["email"]])
+    monkeypatch.setattr("sys.argv", ["app.admin", "promote"])
+    monkeypatch.setattr(cli, "database_path", lambda: Path(client.app.state.engine.url.database))
+    monkeypatch.setattr(cli, "getpass", lambda _: info["password"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    cli.main()
+    assert client.post(base + "/me/delete", headers=h, json=body).is_success
+    assert client.get(base + "/me", headers=successor).json()["admin"]
+    body["password"] = other["password"]
+    assert (
+        client.post(base + "/me/delete", headers=successor, json=body).json()["code"]
+        == "last_admin"
+    )

@@ -6,7 +6,19 @@ from typing import Annotated
 from fastapi import APIRouter, Request
 from pydantic import EmailStr, Field, SecretStr, StrictBool, StringConstraints
 
-from .common import DB, Body, check, digest, hasher, now, throttle, token, transaction, verify
+from .common import (
+    DB,
+    Body,
+    RecordId,
+    check,
+    digest,
+    hasher,
+    now,
+    throttle,
+    token,
+    transaction,
+    verify,
+)
 
 router = APIRouter()
 Password = Annotated[SecretStr, Field(min_length=10, max_length=256)]
@@ -136,7 +148,7 @@ def issue_registration(db: DB):
 
 
 @router.post("/admin/registration-invitations/{iid}/revoke")
-def revoke_registration(iid: int, db: DB):
+def revoke_registration(iid: RecordId, db: DB):
     check(db.user.admin)
     check(
         db.run(
@@ -247,7 +259,7 @@ def sessions(db: DB):
 
 
 @router.post("/auth/sessions/{sid}/revoke")
-def revoke_session(sid: int, db: DB):
+def revoke_session(sid: RecordId, db: DB):
     check(
         db.run(
             "UPDATE sessions SET revoked_at=? WHERE id=? AND user_id=? AND revoked_at IS NULL",

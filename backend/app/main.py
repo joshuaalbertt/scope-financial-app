@@ -41,13 +41,6 @@ def create_app(path: Path | None = None, key: bytes | None = None):
             response = JSONResponse(
                 {"code": "body_too_large", "request_id": request.state.request_id}, status_code=413
             )
-        elif any(
-            part.isascii() and part.isdecimal() and (len(part) > 19 or int(part) > 2**63 - 1)
-            for part in request.url.path.split("/")
-        ):
-            response = JSONResponse(
-                {"code": "not_found", "request_id": request.state.request_id}, status_code=404
-            )
         else:
             response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id

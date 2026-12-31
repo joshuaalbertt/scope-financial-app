@@ -99,3 +99,29 @@ def test_owner_protection_and_succession(client, group):
     assert join(client, third, pending["code"]).status_code == 400
     assert client.post(path + "/close", headers=other, json=confirm(3)).is_success
     assert client.post("/api/v1/me/delete", headers=other, json=payload).is_success
+
+
+def test_owner_transfer_preserves_shares_and_allows_settled_departure(client, admin):
+    _, h, _ = admin
+    _, other, _ = register(client, h, "newowner")
+    for amount in ["0.00", "500000.00"]:
+        first = create(client, h, amount).json()
+        w, old_id = first["id"], first["membership_id"]
+        path = f"{spaces}/{w}/memberships"
+        new_id = join(client, other, issue(client, h, w)["code"]).json()["membership_id"]
+        assert client.post(f"{path}/{new_id}/transfer-owner", headers=h, json=confirm(2)).is_success
+        members = client.get(path, headers=other).json()
+        assert [(r["id"], r["role"], r["balance"]) for r in members] == [
+            (old_id, "viewer", amount),
+            (new_id, "owner", "0.00"),
+        ]
+        left = client.post(f"{path}/{old_id}/leave", headers=h, json=confirm(3))
+        if amount == "0.00":
+            assert left.is_success
+            assert client.get(path, headers=h).status_code == 404
+            again = join(client, h, issue(client, other, w, "editor")["code"]).json()
+            assert again["membership_id"] == old_id and again["role"] == "editor"
+            assert again["permissions"] == []
+        else:
+            assert left.status_code == 409 and left.json()["code"] == "outstanding_balance"
+            assert client.get(path, headers=h).json()[0]["status"] == "active"

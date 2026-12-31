@@ -9,13 +9,16 @@ from typing import Annotated
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Path, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict
 
 hasher = PasswordHasher()
 _dummy = hasher.hash(secrets.token_urlsafe())
 bearer = HTTPBearer(auto_error=False)
+
+
+RecordId = Annotated[int, Path(gt=0, le=2**63 - 1)]
 
 
 class Body(BaseModel):
