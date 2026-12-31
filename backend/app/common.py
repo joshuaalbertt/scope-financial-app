@@ -107,6 +107,13 @@ def signed_in(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
 ):
     check(credentials, 401, "authentication_required")
+    if request.url.path in {
+        "/api/v1/auth/password",
+        "/api/v1/auth/recovery-code/rotate",
+        "/api/v1/me/delete",
+        "/api/v1/workspace-invitations/redeem",
+    }:
+        throttle(request, request.url.path, digest(credentials.credentials))
     with transaction(request.app.state.engine) as db:
         row = db.one(
             """SELECT s.id sid,u.* FROM sessions s JOIN users u ON s.user_id=u.id

@@ -9,8 +9,10 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.exceptions import HTTPException
 
+from .accounts import router as accounts
 from .common import transaction
 from .db import database_path, engine_for
+from .photos import router as photos
 
 
 def create_app(path: Path | None = None, key: bytes | None = None):
@@ -70,4 +72,6 @@ def create_app(path: Path | None = None, key: bytes | None = None):
                 "revision": db.one("SELECT version_num FROM alembic_version").version_num,
             }
 
+    app.include_router(accounts, prefix="/api/v1")
+    app.include_router(photos, prefix="/api/v1")
     return app
