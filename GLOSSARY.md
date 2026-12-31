@@ -4,6 +4,12 @@ Scope's financial management domain distinguishes actual cash, attributed owners
 
 ## Language
 
+**Member Deposit** — A recorded movement of existing funds from outside tracked workspaces into a workspace account after opening. It increases cash and the credited member's ownership balance. If the source is another tracked workspace and both sides are authorized, record an **Inter-workspace Transfer**.
+
+**Past-due Goal** — A goal whose optional target date has passed in the workspace timezone. It remains eligible for allocation under the normal rules.
+
+**Export Permission** — A grant to download authorized workspace data. Permission to view a report does not by itself grant download access.
+
 **Activity** (Bahasa Indonesia **Aktivitas**) is the second mobile tab and page title. It groups transaction history, corrections, refunds and Debts. **Transactions** is the technical module name. A **Transaction** remains an individual domain record.
 
 **Workspace**: A private or shared financial space representing exactly one real account or cash container in V1.
