@@ -141,6 +141,15 @@ class _AccessState extends State<Access> with WidgetsBindingObserver {
     go(Screen.spaces);
   }
 
+  // A successful write must not be submitted again when only the list refresh fails.
+  Future<void> showWorkspaces() async {
+    spaces = [];
+    members = [];
+    workspace = null;
+    go(Screen.spaces);
+    await refresh();
+  }
+
   Future<void> open(Json w) async {
     final list = await api.call('/workspaces/${w["id"]}/memberships') as List;
     members = list.cast<Json>();
@@ -173,7 +182,7 @@ class _AccessState extends State<Access> with WidgetsBindingObserver {
           if (registering) await api.remember(result['access_token']);
         } else {
           await api.remember(result['access_token']);
-          await refresh();
+          await showWorkspaces();
         }
       case Screen.backup:
         if (api.authenticated) {
@@ -195,13 +204,13 @@ class _AccessState extends State<Access> with WidgetsBindingObserver {
           draftKey = newKey();
         }
         await api.call('/workspaces', data: data, key: draftKey);
-        await refresh();
+        await showWorkspaces();
       case Screen.join:
         await api.call(
           '/workspace-invitations/redeem',
           data: {'code': value('Invitation code')},
         );
-        await refresh();
+        await showWorkspaces();
       case Screen.invite:
         final result = await api.call(
           '/workspaces/${workspace!["id"]}/invitations',
@@ -526,7 +535,7 @@ class _AccessState extends State<Access> with WidgetsBindingObserver {
       case Screen.spaces:
         return [
           heading('Workspaces'),
-          if (spaces.isEmpty)
+          if (spaces.isEmpty && !busy && error == null)
             note(
               'Create a workspace for one account or join a shared workspace.',
             ),
