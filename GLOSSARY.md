@@ -4,6 +4,8 @@ Scope's financial management domain distinguishes actual cash, attributed owners
 
 ## Language
 
+**Activity** (Bahasa Indonesia **Aktivitas**) is the second mobile tab and page title. It groups transaction history, corrections, refunds and Debts. **Transactions** is the technical module name. A **Transaction** remains an individual domain record.
+
 **Workspace**: A private or shared financial space representing exactly one real account or cash container in V1.
 
 **Closed Workspace**: A workspace soft-deleted by its Owner after settling all balances, debts and pending claims and releasing allocations. It is hidden from active lists and inaccessible through normal application routes; all workspace records and history are retained. _Avoid_: Permanent deletion of transactions.

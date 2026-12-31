@@ -353,6 +353,8 @@ Use stable structured error codes, field messages when relevant, and request ID.
 
 ### 4.5 Approved UI contract (Phase 3C)
 
+- Map the Activity tab and page title (Aktivitas in Bahasa Indonesia) to the existing `transactions` feature. Use one route identity across locales. Keep domain terms and API paths unchanged.
+- Bind editable field outlines to `Scope/UI/Border Strong` at rest and `Scope/UI/Focus` on focus. Follow the [design system](DESIGN-SYSTEM.md) for theme values. Drive native focus from the field focus state, including keyboard and assistive navigation. Do not replace validation messages or intercept input gestures.
 - Implement with responsive shared Flutter components, not fixed frame sizes; preserve safe areas, scrolling, back, keypad and input/error states on Android/iOS, English/Indonesian and light/dark. UI layout, animation and example values never override domain rules.
 - Authenticated user APIs support the approved profile (display name, username, bio, photo) plus account/privacy controls. Handle validation/uniqueness, photo storage, delivery, limits and erasure remain open contract decisions; profile data never grants access.
 - Budget title, category, scope, month/year, limit and optional icon/color remain distinct. Goal has name, target, optional proposed target_date, ownership and optional presentation icon/color. Validate appearance identifiers without altering calculations or unique budget identity. Confirm date validation and appearance-key catalogue; creation with no allocation does not debit cash.
