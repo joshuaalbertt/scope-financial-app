@@ -79,7 +79,10 @@ def create_app(path: Path | None = None, key: bytes | None = None):
         elif isinstance(exc, IntegrityError):
             status, code = 409, "conflict"
         elif isinstance(exc, OperationalError):
-            status, code = 503, "storage_unavailable"
+            if "integer overflow" in str(exc.orig).lower():
+                status, code = 422, "amount_out_of_range"
+            else:
+                status, code = 503, "storage_unavailable"
         else:
             status, code = exc.status_code, exc.detail
         return JSONResponse(

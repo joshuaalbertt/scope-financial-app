@@ -208,7 +208,14 @@ def obligations(db, w, origin, payer, link, reason):
                     now(),
                     forward.id if creditor != payer and forward else None,
                 ).lastrowid
+                db.run("UPDATE debts SET created_by_tx=? WHERE id=?", link, new)
                 db.audit("debt.opened", w, new)
+    db.run(
+        """UPDATE debt_reminders SET status='cancelled',processed_at=? WHERE status='pending'
+        AND debt_id IN (SELECT id FROM debt_totals WHERE origin_transaction_id=? AND principal=paid)""",
+        now(),
+        origin,
+    )
 
 
 def scoped_members(db, w, ids, *, history=False):

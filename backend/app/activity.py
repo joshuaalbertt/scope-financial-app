@@ -12,6 +12,8 @@ router = APIRouter(prefix="/workspaces/{w}")
 def history(
     w: RecordId,
     db: DB,
+    q: str | None = Query(None, max_length=120),
+    kind: str | None = Query(None, max_length=48),
     start: Day | None = None,
     end: Day | None = None,
     category: int | None = Query(None, gt=0, le=2**63 - 1),
@@ -22,6 +24,13 @@ def history(
     membership(db, w)
     params = [w]
     where = ["t.workspace_id=?"]
+    if q and q.strip():
+        where.append("""(instr(lower(coalesce(t.description,'')),lower(?))>0 OR EXISTS
+            (SELECT 1 FROM categories c WHERE c.id=t.category_id AND instr(lower(c.name),lower(?))>0))""")
+        params.extend([q.strip(), q.strip()])
+    if kind:
+        where.append("kind=?")
+        params.append(kind)
     if start:
         where.append("business_date>=?")
         params.append(valid_day(start))

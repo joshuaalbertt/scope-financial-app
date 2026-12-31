@@ -105,11 +105,7 @@ def apply(db, w, t, data, refund):
             view(row)
             for row in db.rows("SELECT * FROM debt_totals WHERE origin_transaction_id=?", t)
         ]
-        db.run(
-            """UPDATE debt_reminders SET status='cancelled',processed_at=unixepoch() WHERE status='pending'
-           AND debt_id IN (SELECT id FROM debt_totals WHERE origin_transaction_id=? AND paid=principal)""",
-            t,
-        )
+
     return result
 
 
@@ -122,6 +118,7 @@ def refund_preview(w: RecordId, t: RecordId, data: Refund, db: DB):
         # Do not expose provisional identifiers.
         for row in result.get("debts", []):
             row.pop("id")
+            row.pop("created_by_transaction_id")
         return {
             k: result[k]
             for k in ("amount", "currency", "cash_delta", "allocations", "debts")

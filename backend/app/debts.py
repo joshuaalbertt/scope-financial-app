@@ -22,6 +22,7 @@ def view(r):
     return dict(
         id=r.id,
         transaction_id=r.origin_transaction_id,
+        created_by_transaction_id=r.created_by_tx or r.origin_transaction_id,
         creditor=r.creditor,
         debtor=r.debtor,
         original=money(r.original_minor),
@@ -118,7 +119,9 @@ def submit_payment(w: RecordId, d: RecordId, data: Payment, db: DB, key: Key):
     check(
         day
         >= one(
-            db, "SELECT business_date FROM transactions WHERE id=?", row.origin_transaction_id
+            db,
+            "SELECT business_date FROM transactions WHERE id=?",
+            row.created_by_tx or row.origin_transaction_id,
         ).business_date,
         422,
         "before_expense",

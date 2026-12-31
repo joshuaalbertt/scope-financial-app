@@ -28,10 +28,8 @@ def setup(client, group, viewer=False):
     return h, b, path, path + f"/transactions/{x['id']}", path + f"/debts/{d}", data
 
 
-def claim(client, b, d, amount="100000", status=201):
-    result = send(
-        client, b, d + "/payments", dict(amount=amount, payment_date="2025-01-16"), status=status
-    )
+def claim(client, b, d, amount="100000", status=201, day="2025-01-16"):
+    result = send(client, b, d + "/payments", dict(amount=amount, payment_date=day), status=status)
     if status == 201:
         return d + f"/payments/{result['id']}"
 
@@ -62,7 +60,9 @@ def test_settlement_refund_and_reverse(client, group):
     assert original["payments"][0]["rejection_reason"] == "Missing receipt"
     reverse = read(client, b, path + "/debts")["items"][0]
     assert reverse["reversed_from"] == original["id"] and reverse["outstanding"] == "25000.00"
-    p = claim(client, h, path + "/debts/" + str(reverse["id"]), "25000")
+    reverse_path = path + "/debts/" + str(reverse["id"])
+    claim(client, h, reverse_path, "25000", status=422)
+    p = claim(client, h, reverse_path, "25000", day="2025-02-15")
     send(client, b, p + "/confirm")
     assert read(client, b, path + "/balances")["balance"] == "0.00"
     correction = send(

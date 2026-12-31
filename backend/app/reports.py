@@ -35,7 +35,9 @@ def calendar_periods(db, w, actor):
         db.run(
             """SELECT substr(business_date,1,7) FROM transactions WHERE workspace_id=?
         UNION SELECT substr(business_date,1,7) FROM opening_balances WHERE workspace_id=?
+        UNION SELECT substr(p.payment_date,1,7) FROM debt_payments p JOIN debts d ON d.id=p.debt_id WHERE d.workspace_id=? AND p.payment_date IS NOT NULL AND p.status='confirmed'
         UNION SELECT printf('%04d-%02d',year,month) FROM budgets WHERE workspace_id=?""",
+            w,
             w,
             w,
             w,
@@ -138,7 +140,8 @@ def summarize(db, w, actor, year, month, member):
     grouped = defaultdict(int)
     trend = defaultdict(lambda: dict(income=0, expense=0, movement=0))
     for row in entries:
-        grouped[row["category_id"]] += row["expense"]
+        if row["category_id"] is not None or row["expense"]:
+            grouped[row["category_id"]] += row["expense"]
         bucket = trend[row["business_date"][: 10 if month else 7]]
         for k in bucket:
             bucket[k] += row[k]
@@ -184,6 +187,7 @@ def summarize(db, w, actor, year, month, member):
         member,
         member,
     ).scalars()
+    payments = sum(payments)
     positive_spending = sorted(
         (r for r in entries if r["expense"] > 0), key=lambda r: -r["expense"]
     )
@@ -193,7 +197,7 @@ def summarize(db, w, actor, year, month, member):
         member=member,
         start=start,
         end=end,
-        empty=not entries,
+        empty=not entries and not payments,
         starting_balance=money(total("starting")),
         opening=money(total("opening")),
         income=money(total("income")),
@@ -205,7 +209,7 @@ def summarize(db, w, actor, year, month, member):
         refunds=money(
             -sum(x["expense"] for x in entries if x["kind"] in ("cash_refund", "private_refund"))
         ),
-        confirmed_private_payments=money(sum(payments)),
+        confirmed_private_payments=money(payments),
         reconciliation=money(movement("reconciliation_correction")),
         members=[
             {k: money(v) if k != "membership_id" else v for k, v in row.items()}

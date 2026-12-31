@@ -481,6 +481,19 @@ def close(w: RecordId, data: Confirm, db: DB):
     actor = membership(db, w, True)
     check(data.confirm, 422, "confirmation_required")
     settled(db, w)
+    opening = db.one("SELECT amount_minor FROM opening_balances WHERE workspace_id=?", w)
+    check(
+        opening
+        and opening.amount_minor
+        + sum(
+            db.run(
+                "SELECT cash_minor FROM transactions WHERE workspace_id=? AND status='active'", w
+            ).scalars()
+        )
+        == 0,
+        409,
+        "outstanding_cash",
+    )
     bump(db, w, data.version)
     invalidate_invites(db, w)
     db.run("UPDATE workspaces SET closed_at=?,closed_by=? WHERE id=?", now(), actor.id, w)

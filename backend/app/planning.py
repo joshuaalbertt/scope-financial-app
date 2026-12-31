@@ -1,13 +1,13 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import Field
 
 from .common import DB, Body, RecordId, check, now
 from .domain.amounts import Id, bounded, positive, signed, usage
 from .services.finance import Day, Key, balances, one, today, valid_day, write
 from .services.ledger import category_for, scoped_members
-from .workspaces import Money, Name, Version, membership, minor, money
+from .workspaces import Money, Name, Version, membership, minor, money, require_permission
 from .workspaces import Permission as P
 
 router = APIRouter(prefix="/workspaces/{w}")
@@ -227,6 +227,34 @@ def edit_goal(w: RecordId, g: RecordId, data: GoalEdit, db: DB, key: Key):
     return finish(db, w, g)
 
 
+@router.post("/goals/{g}/contributions/preview")
+@router.post("/goals/{g}/release/preview")
+def preview_goal(w: RecordId, g: RecordId, data: Contribution, db: DB, request: Request):
+    db.actor = require_permission(db, w, P.GOAL)
+    row = goal(db, w, g)
+    validate_goal(db, row, data.version)
+    n = positive(data.amount)
+    releasing = request.url.path.endswith("/release/preview")
+    state = balances(db, w)
+    free = next(r for r in state["members"] if r["membership_id"] == db.actor.id)["unallocated"]
+    held = contributions(db, g).get(db.actor.id, 0)
+    if releasing:
+        check(held >= n, 409, "over_release")
+    else:
+        check(signed(free) >= n, 409, "insufficient_available")
+    delta = -n if releasing else n
+    return dict(
+        goal=row.title,
+        membership_id=db.actor.id,
+        currency=db.actor.currency,
+        cash=state["balance"],
+        before=free,
+        after=money(signed(free) - delta),
+        allocation_before=money(held),
+        allocation_after=money(held + delta),
+    )
+
+
 @router.post("/goals/{g}/contributions")
 @write(P.GOAL)
 def allocate(w: RecordId, g: RecordId, data: Contribution, db: DB, key: Key):
@@ -341,7 +369,8 @@ def budgets(w: RecordId, db: DB, include_archived: bool = False):
 
 @router.get("/budgets/{b}")
 def budget_details(w: RecordId, b: RecordId, db: DB):
-    return budget_view(db, budget(db, w, b), membership(db, w).currency)
+    actor = membership(db, w)
+    return budget_view(db, budget(db, w, b), actor.currency)
 
 
 @router.post("/budgets", status_code=201)
