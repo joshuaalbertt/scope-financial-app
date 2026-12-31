@@ -79,7 +79,10 @@ def test_unsettled_debt_claim_and_allocations(client, group):
     blocked("unresolved_debt_or_claim")
     with transaction(engine) as db:
         db.run("UPDATE debt_payments SET status='rejected' WHERE status='pending'")
-        goal = db.run("INSERT INTO saving_goals VALUES(NULL,?,'Test',500)", w).lastrowid
+        goal = db.run(
+            "INSERT INTO saving_goals(id,workspace_id,title,target_minor) VALUES(NULL,?,'Test',500)",
+            w,
+        ).lastrowid
         db.run(
             "INSERT INTO goal_contributions VALUES(NULL,?,?,?,100,?,2,'allocate')", w, goal, m, m
         )

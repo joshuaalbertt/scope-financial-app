@@ -115,7 +115,8 @@ def archive(w: RecordId, c: RecordId, data: Version, db: DB, key: Key):
 def delete_category(w: RecordId, c: RecordId, data: Confirm, db: DB, key: Key):
     active_category(db, w, c, data.version)
     check(
-        not db.one("SELECT 1 FROM transactions WHERE category_id=?", c)
+        not db.one("SELECT 1 FROM budgets WHERE category_id=?", c)
+        and not db.one("SELECT 1 FROM transactions WHERE category_id=?", c)
         and not db.one(
             "SELECT 1 FROM transaction_revisions WHERE json_extract(snapshot,'$.category_id')=?", c
         ),
