@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'api.dart';
+import 'money.dart';
 
 enum Screen {
   welcome,
@@ -244,6 +245,9 @@ class _AccessState extends State<Access> with WidgetsBindingObserver {
         controller: c,
         enabled: !busy,
         keyboardType: type,
+        onChanged: (label == 'Currency' || label == 'Opening balance')
+            ? (_) => setState(() {})
+            : null,
         obscureText: password && hidden,
         autocorrect: false,
         enableSuggestions: !sensitive && !password,
@@ -546,7 +550,7 @@ class _AccessState extends State<Access> with WidgetsBindingObserver {
                 contentPadding: const EdgeInsets.all(14),
                 title: Text(w['name']),
                 subtitle: Text(
-                  '${w["kind"]} · ${w["role"]}\n${w["currency"]} ${w["balance"]}',
+                  '${w["kind"]} · ${w["role"]}\n${displayMoney(w["currency"], w["balance"])}',
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: busy ? null : () => run(() => open(w)),
@@ -575,6 +579,12 @@ class _AccessState extends State<Access> with WidgetsBindingObserver {
           field(
             'Opening balance',
             type: const TextInputType.numberWithOptions(decimal: true),
+            hint:
+                displayMoney(
+                  value('Currency').toUpperCase(),
+                  value('Opening balance'),
+                ) ??
+                'Check currency and amount. Use a decimal point and up to two decimal places.',
           ),
           note(
             'Your starting balance belongs to you. It can be zero and does not count as income. Currency locks after saving.',
@@ -590,13 +600,35 @@ class _AccessState extends State<Access> with WidgetsBindingObserver {
         final w = workspace!;
         return [
           heading(w['name']),
-          note('Cash balance · ${w["currency"]} ${w["balance"]}'),
+          note('Cash balance · ${displayMoney(w["currency"], w["balance"])}'),
           for (final m in members)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(m['display_name']),
-              subtitle: Text('${m["role"]} · ${m["status"]}'),
-              trailing: Text(m['balance']),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 6,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        m['display_name'],
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(
+                        '${m["role"]} · ${m["status"]}',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                  Text(
+                    displayMoney(w['currency'], m['balance'])!,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ],
+              ),
             ),
           if (w['kind'] == 'shared' && w['role'] == 'owner')
             link('Invite member', () {

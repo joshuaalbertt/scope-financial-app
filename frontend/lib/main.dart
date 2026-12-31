@@ -23,6 +23,8 @@ ThemeData theme(Brightness brightness) {
       surface: canvas,
       primary: ink,
       onPrimary: canvas,
+      secondaryContainer: ink,
+      onSecondaryContainer: canvas,
     ),
     inputDecorationTheme: InputDecorationTheme(
       border: outline,

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:scope_app/main.dart';
 import 'package:scope_app/api.dart';
+import 'package:scope_app/money.dart';
 
 Future<void> tap(WidgetTester tester, String text) async {
   final finder = find.text(text).last;
@@ -17,6 +18,18 @@ Future<void> tap(WidgetTester tester, String text) async {
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  test('currency display preserves exact digits and local separators', () {
+    expect(displayMoney('IDR', '0.00'), 'Rp0');
+    expect(displayMoney('IDR', '00500000.5'), 'Rp500.000,50');
+    expect(displayMoney('IDR', '-1000000.01'), '-Rp1.000.000,01');
+    expect(
+      displayMoney('USD', '92233720368547758.07'),
+      'USD 92,233,720,368,547,758.07',
+    );
+    expect(displayMoney('IDR', '500.000'), isNull);
+    expect(displayMoney('IDR', 'Rp500.000'), isNull);
+  });
+
   testWidgets('small phone reaches login, register and recovery', (
     tester,
   ) async {
@@ -113,6 +126,8 @@ void main() {
     expect(keys.first, keys.last);
     await tap(tester, 'Together');
     expect(find.text('Alex'), findsOneWidget);
+    expect(find.text('Cash balance · Rp500.000'), findsOneWidget);
+    expect(find.text('Rp500.000'), findsOneWidget);
     await tap(tester, 'Done');
     await tap(tester, 'Sign out');
     expect(find.text('Welcome back'), findsOneWidget);
