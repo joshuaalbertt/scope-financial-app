@@ -113,7 +113,14 @@ def signed_in(
         "/api/v1/me/delete",
         "/api/v1/workspace-invitations/redeem",
     }:
-        throttle(request, request.url.path, digest(credentials.credentials))
+        with transaction(request.app.state.engine, False) as auth_db:
+            subject = auth_db.one(
+                "SELECT user_id FROM sessions WHERE digest=? AND revoked_at IS NULL AND expires_at>?",
+                digest(credentials.credentials),
+                now(),
+            )
+        check(subject, 401, "invalid_session")
+        throttle(request, request.url.path, str(subject.user_id))
     with transaction(request.app.state.engine) as db:
         row = db.one(
             """SELECT s.id sid,u.* FROM sessions s JOIN users u ON s.user_id=u.id

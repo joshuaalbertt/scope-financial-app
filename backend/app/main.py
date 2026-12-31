@@ -13,6 +13,7 @@ from .accounts import router as accounts
 from .common import transaction
 from .db import database_path, engine_for
 from .photos import router as photos
+from .workspaces import router as workspaces
 
 
 def create_app(path: Path | None = None, key: bytes | None = None):
@@ -35,7 +36,20 @@ def create_app(path: Path | None = None, key: bytes | None = None):
     @app.middleware("http")
     async def protect(request: Request, call_next):
         request.state.request_id = uuid4().hex
-        response = await call_next(request)
+        size = request.headers.get("Content-Length", "0")
+        if not size.isdecimal() or len(size) > 8 or int(size) > 1500000:
+            response = JSONResponse(
+                {"code": "body_too_large", "request_id": request.state.request_id}, status_code=413
+            )
+        elif any(
+            part.isascii() and part.isdecimal() and (len(part) > 19 or int(part) > 2**63 - 1)
+            for part in request.url.path.split("/")
+        ):
+            response = JSONResponse(
+                {"code": "not_found", "request_id": request.state.request_id}, status_code=404
+            )
+        else:
+            response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["Cache-Control"] = "no-store"
         return response
@@ -74,4 +88,5 @@ def create_app(path: Path | None = None, key: bytes | None = None):
 
     app.include_router(accounts, prefix="/api/v1")
     app.include_router(photos, prefix="/api/v1")
+    app.include_router(workspaces, prefix="/api/v1")
     return app
