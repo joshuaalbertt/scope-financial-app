@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'access.dart';
+import 'api.dart';
+
 void main() => runApp(const Scope());
 
 ThemeData theme(Brightness brightness) {
@@ -11,6 +14,7 @@ ThemeData theme(Brightness brightness) {
     borderSide: const BorderSide(color: Color(0xff858585)),
   );
   return ThemeData(
+    fontFamily: "Inter",
     brightness: brightness,
     scaffoldBackgroundColor: canvas,
     colorScheme: ColorScheme.fromSeed(
@@ -37,15 +41,14 @@ ThemeData theme(Brightness brightness) {
 }
 
 class Scope extends StatelessWidget {
-  const Scope({super.key});
+  const Scope({super.key, this.api});
+  final ScopeApi? api;
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Scope',
     debugShowCheckedModeBanner: false,
     theme: theme(Brightness.light),
     darkTheme: theme(Brightness.dark),
-    home: const Scaffold(
-      body: SafeArea(child: Center(child: Text('Scope'))),
-    ),
+    home: Access(api: api),
   );
 }

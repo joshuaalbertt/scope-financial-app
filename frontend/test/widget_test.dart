@@ -1,9 +1,126 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:scope_app/main.dart';
+import 'package:scope_app/api.dart';
+
+Future<void> tap(WidgetTester tester, String text) async {
+  final finder = find.text(text).last;
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  testWidgets('boots without credentials', (tester) async {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  testWidgets('small phone reaches login, register and recovery', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const Scope());
+    await tester.pumpAndSettle();
     expect(find.text('Scope'), findsOneWidget);
+    await tap(tester, 'Get started');
+    await tap(tester, 'Create account');
+    expect(find.text('Registration token'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tap(tester, 'Forgot password?');
+    expect(find.text('Recovery code'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('login, preserve draft on retry, then view member and logout', (
+    tester,
+  ) async {
+    final keys = <String>[];
+    final workspace = {
+      'name': 'Together',
+      'id': 1,
+      'kind': 'shared',
+      'role': 'owner',
+      'balance': '500000.00',
+      'currency': 'IDR',
+    };
+    final client = MockClient((r) async {
+      final path = r.url.path;
+      if (path == '/api/v1/auth/login') {
+        return http.Response(
+          jsonEncode({'access_token': 'synthetic-session'}),
+          200,
+        );
+      }
+      expect(r.headers['authorization'], 'Bearer synthetic-session');
+      if (path == '/api/v1/workspaces' && r.method == 'POST') {
+        final body = jsonDecode(r.body);
+        expect(body['opening_balance'], '500000');
+        expect(body['currency'], 'IDR');
+        keys.add(r.headers['idempotency-key']!);
+        if (keys.length == 1) {
+          throw http.ClientException('connection interrupted');
+        }
+        return http.Response(jsonEncode(workspace), 201);
+      }
+      if (path == '/api/v1/workspaces/1/memberships') {
+        return http.Response(
+          jsonEncode([
+            {
+              'display_name': 'Alex',
+              'role': 'owner',
+              'status': 'active',
+              'balance': '500000.00',
+            },
+          ]),
+          200,
+        );
+      }
+      if (path == '/api/v1/auth/logout') {
+        return http.Response('{}', 200);
+      }
+      expect(path, '/api/v1/workspaces');
+      return http.Response(jsonEncode(keys.isEmpty ? [] : [workspace]), 200);
+    });
+    await tester.pumpWidget(Scope(api: ScopeApi(client: client)));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Get started');
+    await tester.enterText(
+      find.byKey(const ValueKey('Email')),
+      'alex@example.org',
+    );
+    await tester.enterText(find.byKey(const ValueKey('Password')), newKey());
+    await tap(tester, 'Sign in');
+    await tap(tester, 'Create workspace');
+    await tester.enterText(
+      find.byKey(const ValueKey('Workspace name')),
+      'Together',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('Opening balance')),
+      '500000',
+    );
+    await tap(tester, 'Create workspace');
+    expect(find.textContaining('Could not confirm'), findsOneWidget);
+    await tap(tester, 'Create workspace');
+    expect(keys.length, 2);
+    expect(keys.first, keys.last);
+    await tap(tester, 'Together');
+    expect(find.text('Alex'), findsOneWidget);
+    await tap(tester, 'Done');
+    await tap(tester, 'Sign out');
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  test('reject plaintext remote endpoint', () async {
+    final api = ScopeApi(base: 'http://example.org');
+    await expectLater(api.call('/me'), throwsA(isA<ApiError>()));
+    api.close();
   });
 }
