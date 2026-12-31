@@ -33,7 +33,7 @@
 | A-09 | 4B approved | Agents history lifecycle. | Private per user and workspace, deletable, unavailable after workspace access revocation, with separate financial audit history and no keys. |
 | A-10 | 4B approved | Goal dates and slot count. | Optional target date, workspace-local date validation, overdue allocation allowed and no demo slot cap. |
 | A-11 | 4B approved | Period and limit states. | Use workspace history and timezone, distinguish empty from failures and zero from unset, and omit percentage for zero/unset limits. |
-| A-12 | ADR verified; handoff deferred | SQLite ADR and developer handoff. | [SQLite ADR](adr/0001-retain-sqlite.md) records the accepted choice. Issue tracking and agent setup belong to 4C. |
+| A-12 | 4C handoff prepared | SQLite ADR and developer handoff. | See [ADR-001](adr/0001-retain-sqlite.md), [handoff](DEVELOPER-HANDOFF.md), [backlog](IMPLEMENTATION-BACKLOG.md) and [agent guidance](../AGENTS.md). Implementation and device validation are pending. |
 
 ## 3. Implementation gate
 
