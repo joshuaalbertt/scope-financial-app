@@ -15,6 +15,7 @@ from .common import transaction
 from .db import database_path, engine_for
 from .ledger import router as ledger
 from .photos import router as photos
+from .transfers import router as transfers
 from .workspaces import router as workspaces
 
 
@@ -86,4 +87,5 @@ def create_app(path: Path | None = None, key: bytes | None = None):
     app.include_router(workspaces, prefix="/api/v1")
     app.include_router(ledger, prefix="/api/v1")
     app.include_router(activity, prefix="/api/v1")
+    app.include_router(transfers, prefix="/api/v1")
     return app
