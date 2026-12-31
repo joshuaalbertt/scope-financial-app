@@ -47,7 +47,7 @@ def writable(db, w):
     return actor
 
 
-def write(permission=None, *, both=False):
+def write(permission=None, *, both=False, party=False):
     """Validate current access even on replay. signed_in commits the effect and receipt together."""
 
     def decorate(func):
@@ -55,7 +55,13 @@ def write(permission=None, *, both=False):
         def execute(**kw):
             db, data, key = kw["db"], kw["data"], str(kw["key"])
             w = data.source if both else kw["w"]
-            actor = require_permission(db, w, permission) if permission else writable(db, w)
+            actor = (
+                membership(db, w)
+                if party
+                else require_permission(db, w, permission)
+                if permission
+                else writable(db, w)
+            )
             if both:
                 require_permission(db, data.destination, Permission.CREATE)
             payload = {k: v for k, v in kw.items() if k not in ("db", "key")}

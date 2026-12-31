@@ -15,7 +15,7 @@ def test_upgrade_and_restart(tmp_path):
         with TestClient(create_app(path, key)) as client:
             assert client.get("/api/v1/health").json() == {
                 "status": "ok",
-                "revision": "0005",
+                "revision": "0006",
             }
             with transaction(client.app.state.engine) as db:
                 assert db.run("PRAGMA foreign_keys").scalar() == 1

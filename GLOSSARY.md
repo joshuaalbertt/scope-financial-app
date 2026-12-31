@@ -58,7 +58,7 @@ Scope's financial management domain distinguishes actual cash, attributed owners
 
 **Editor**: A member permitted by the **Workspace Owner** to use specifically authorized workspace functions.
 
-**Viewer**: A member with read-only access to the workspace data they are authorized to see.
+**Viewer**: A member with read access and no general write grants. On their own debts they can submit a repayment as debtor and confirm, reject or manage reminders as creditor.
 
 **Inter-workspace Transfer** — A record of a completed movement between two distinct authorized workspaces with the same base currency. Equal principal amounts are linked across the two workspaces. Only a separate fee counts as an expense.
 

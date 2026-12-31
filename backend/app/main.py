@@ -1,3 +1,4 @@
+import asyncio
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -9,10 +10,13 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.exceptions import HTTPException
 
+from . import debts as debts_service
 from .accounts import router as accounts
 from .activity import router as activity
+from .adjustments import router as adjustments
 from .common import transaction
 from .db import database_path, engine_for
+from .debts import router as debts
 from .ledger import router as ledger
 from .photos import router as photos
 from .transfers import router as transfers
@@ -27,9 +31,14 @@ def create_app(path: Path | None = None, key: bytes | None = None):
 
     @asynccontextmanager
     async def lifespan(app):
+        stop = asyncio.Event()
+        await asyncio.to_thread(debts_service.run_due, engine)
+        task = asyncio.create_task(debts_service.worker(engine, stop))
         try:
             yield
         finally:
+            stop.set()
+            await task
             engine.dispose()
 
     app = FastAPI(title="Scope", version="0.3.0", lifespan=lifespan)
@@ -88,4 +97,6 @@ def create_app(path: Path | None = None, key: bytes | None = None):
     app.include_router(ledger, prefix="/api/v1")
     app.include_router(activity, prefix="/api/v1")
     app.include_router(transfers, prefix="/api/v1")
+    app.include_router(debts, prefix="/api/v1")
+    app.include_router(adjustments, prefix="/api/v1")
     return app
