@@ -7,7 +7,7 @@ Scope records personal and shared finances in a private, self-hosted instance. T
 ## Start here
 
 1. Read [product behavior](PRD.md), [technical design](TDD.md), [financial vocabulary](../GLOSSARY.md) and [the SQLite decision](adr/0001-retain-sqlite.md).
-2. Select the first eligible item in the [implementation backlog](IMPLEMENTATION-BACKLOG.md). Review S01–S03 before starting ledger writes in S04. Defer live providers and deployment to their own items.
+2. Select the first eligible item in the [implementation backlog](IMPLEMENTATION-BACKLOG.md). Review [S04–S08](REVIEW-5DEFGH.md) before starting S09. Defer live providers and deployment to their own items.
 3. For UI work, consult the [design system](DESIGN-SYSTEM.md), [alignment register](UI-ALIGNMENT.md) and [flow evidence](FIGMA-FLOW-COVERAGE.md). The Phase 4C transfer decision takes precedence over the earlier two-route proposal.
 4. Use the [issue template](../.github/ISSUE_TEMPLATE/implementation.md) to capture the work ID, dependencies, acceptance cases and evidence. Check for an existing issue with the same ID before opening one.
 

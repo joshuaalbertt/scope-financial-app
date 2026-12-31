@@ -6,7 +6,7 @@ This is an early development build. Use synthetic data. The mobile shell covers 
 
 | Stage | Where to check | Expected result |
 | --- | --- | --- |
-| 5A / S01 | [Migration and API tests](../backend/tests/test_foundation.py) and [CI](../.github/workflows/ci.yml) | A new SQLite database reaches 0003. A second upgrade and app restart retain the fixture. Another database starts empty. |
+| 5A / S01 | [Migration and API tests](../backend/tests/test_foundation.py) and [CI](../.github/workflows/ci.yml) | A new SQLite database reaches 0009. A second upgrade and app restart retain the fixture. Another database starts empty. |
 | 5B / S02 | [Account tests](../backend/tests/test_accounts.py) and [session tests](../backend/tests/test_credentials.py) | The registration token and recovery code each work once. Session expiry and revocation are tested separately. The last administrator cannot delete their account. |
 | 5C / S03 | [Workspace tests](../backend/tests/test_workspaces.py) and [settlement tests](../backend/tests/test_settlement.py) | The original Owner keeps the Rp500,000 opening share on transfer and becomes a Viewer. If settled, they can leave. A rejoin retains the membership ID and clears old grants. |
 | Flutter | [Widget tests](../frontend/test/widget_test.dart) | Get started, registration, code acknowledgement, sign-in, recovery, creating or joining a workspace, membership display and logout. The HTTP responses and secure storage are simulated. |
@@ -41,7 +41,7 @@ $env:SCOPE_SECRET = .\.venv\Scripts\python.exe -c "import secrets; print(secrets
 
 Use a synthetic email such as owner@example.org, a username such as demo_owner and a unique test password of 10–256 characters. Save the one-time recovery code privately. Initialization works only on an empty instance. Ctrl+C stops the server. Restart just the last command in the same shell to keep the review database and key. To promote another existing user later, use `python -m app.admin promote` in the active backend environment with current administrator credentials.
 
-Open [health](http://127.0.0.1:8000/api/v1/health) and [API explorer](http://127.0.0.1:8000/docs). Check revision 0003. All endpoint paths below start with /api/v1. Use the Authorize control for the current bearer token. Keep generated tokens and codes out of screenshots and issue reports.
+Open [health](http://127.0.0.1:8000/api/v1/health) and [API explorer](http://127.0.0.1:8000/docs). Check revision 0009. All endpoint paths below start with /api/v1. Use the Authorize control for the current bearer token. Keep generated tokens and codes out of screenshots and issue reports.
 
 1. POST /auth/login as the initial administrator. Authorize with the returned access token. Issue a registration token via POST /admin/registration-invitations. It expires after 24 hours and works once.
 2. POST /workspaces with a fresh UUID in Idempotency-Key. Generate one in PowerShell with `[guid]::NewGuid()`. Retry the same request and key to verify there is one workspace. Save its ID.
@@ -77,7 +77,7 @@ flutter test
 flutter run --dart-define=SCOPE_API=http://10.0.2.2:8000
 ```
 
-For a quick walkthrough, sign in with the administrator from the isolated instance. Create a shared IDR workspace called Together with opening balance 500000. Open its member list and generate an invitation. Sign out. On the login screen, choose Create account and enter a fresh registration token from the API explorer, a synthetic identity and a unique test password. Save the recovery code, then join with the six-digit workspace code. Check that the first member has 500000.00 and the new member has 0.00. The registration token, recovery code and workspace code have separate purposes.
+For a quick walkthrough, sign in with the administrator from the isolated instance. Create a shared IDR workspace called Together with opening balance 500000. Open its member list and generate an invitation. Sign out. On the login screen, choose Create account and enter a fresh registration token from the API explorer, a synthetic identity and a unique test password. Save the recovery code, then join with the six-digit workspace code. Check that the first member has Rp500.000 and the new member has Rp0. The registration token, recovery code and workspace code have separate purposes.
 
 The run command above requires an Android emulator with the local backend running. For an Android device connected over USB, use `adb reverse tcp:8000 tcp:8000` and `flutter run --dart-define=SCOPE_API=http://127.0.0.1:8000`. HTTP is limited in the client to debug builds on local addresses. Use a trusted HTTPS origin for other configurations. iOS needs macOS, Xcode and appropriate signing. Device secure storage, permissions, installation and cross-device behavior still need physical checks.
 
@@ -86,5 +86,5 @@ If a Windows SDK path with spaces triggers a native-assets build error, use a sp
 ## Boundaries
 
 - The default session lasts 30 days. Sign-in, registration, recovery and sensitive confirmation endpoints have ten-minute attempt windows. Production values and proxy configuration require review before deployment.
-- The ledger, debt and goal tables introduced for settlement checks support synthetic fixtures. Their product write APIs follow in S04–S07. Extend the private-data erasure path as those records become writable.
+- The [5D–5H API review](REVIEW-5DEFGH.md) covers financial writes, reporting and privacy tests.
 - Swagger and the mobile shell are development entry points. No deployment, release signing, physical-device verification or production security certification is implied.

@@ -1,7 +1,7 @@
 # Scope: Technical Design Document (TDD)
 
 **Date:** 27 December 2026 (updated 31 December 2026)\
-**Status:** Approved design baseline. [Review the S01–S03 implementation](REVIEW-5ABC.md).\
+**Status:** Approved design baseline. Review [S01–S03](REVIEW-5ABC.md) and [S04–S08](REVIEW-5DEFGH.md).\
 **Product:** Personal, self-hostable, MIT-licensed financial management application.  
 **Related documents:** [PRD](PRD.md), [Domain Glossary](../GLOSSARY.md), [ADR-001: SQLite](adr/0001-retain-sqlite.md).
 

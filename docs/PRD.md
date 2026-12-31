@@ -2,7 +2,7 @@
 
 **Date:** 26 December 2026 (updated 31 December 2026)\
 **Product:** Scope - Financial Management App\
-**Status:** Approved product requirements for private Android and iOS use. [S01–S03 are in review](REVIEW-5ABC.md).\
+**Status:** Approved product requirements for private Android and iOS use. [S01–S03](REVIEW-5ABC.md) and [S04–S08](REVIEW-5DEFGH.md) are in review.\
 **Repository:** `scope-financial-app`
 
 ## 1. Product summary
