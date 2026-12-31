@@ -1,6 +1,6 @@
 # Scope implementation backlog
 
-All items start open. IDs are planning references, independent of GitHub issue numbers. Follow [TDD §9](TDD.md) and the [PRD](PRD.md). Dependencies describe the proposed implementation order. Mark a row complete only with linked evidence. Keep unverified cases visible.
+S01–S03 are [ready for review](REVIEW-5ABC.md). S04–S12 remain open. IDs are planning references, independent of GitHub issue numbers. Follow [TDD §9](TDD.md) and the [PRD](PRD.md). Dependencies describe the proposed implementation order. Mark a row complete only with linked evidence. Keep unverified cases visible.
 
 | ID | Deliverable | Requires | Acceptance evidence |
 | --- | --- | --- | --- |

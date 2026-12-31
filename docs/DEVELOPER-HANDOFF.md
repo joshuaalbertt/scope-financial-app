@@ -2,12 +2,12 @@
 
 **Phase 4C, step 3** · Documentation baseline [b26adeb](https://github.com/joshuaalbertt/scope-financial-app/commit/b26adebc3139abe28a624288d4a6e450b78d8cac)
 
-Scope records personal and shared finances in a private, self-hosted instance. The repository currently contains specifications and design references. Implementation, deployment and device acceptance are pending.
+Scope records personal and shared finances in a private, self-hosted instance. The [Phase 5A–5C preview](REVIEW-5ABC.md) includes the application foundation, private accounts and workspace access. Deployment and device acceptance are pending.
 
 ## Start here
 
 1. Read [product behavior](PRD.md), [technical design](TDD.md), [financial vocabulary](../GLOSSARY.md) and [the SQLite decision](adr/0001-retain-sqlite.md).
-2. Select the first eligible item in the [implementation backlog](IMPLEMENTATION-BACKLOG.md). Begin with S01. Its deliverable is a reproducible foundation with isolated smoke tests. Defer financial writes, login screens, live providers and deployment to their own items.
+2. Select the first eligible item in the [implementation backlog](IMPLEMENTATION-BACKLOG.md). Review S01–S03 before starting ledger writes in S04. Defer live providers and deployment to their own items.
 3. For UI work, consult the [design system](DESIGN-SYSTEM.md), [alignment register](UI-ALIGNMENT.md) and [flow evidence](FIGMA-FLOW-COVERAGE.md). The Phase 4C transfer decision takes precedence over the earlier two-route proposal.
 4. Use the [issue template](../.github/ISSUE_TEMPLATE/implementation.md) to capture the work ID, dependencies, acceptance cases and evidence. Check for an existing issue with the same ID before opening one.
 
@@ -15,7 +15,7 @@ Scope records personal and shared finances in a private, self-hosted instance. T
 
 From a clean checkout, a developer should be able to follow the setup written in S01, create an isolated database, migrate it to head, run the backend tests and launch the Flutter shell without provider credentials. Record tested versions and dependency locks. Include a clean migration run and a second run against the same disposable database. Verify that restarting the service retains the fixture and that independent test runs use separate databases.
 
-Suggested checks once S01 supplies the tooling, from the indicated directories.
+Run the following checks from the indicated directories.
 
 | Directory | Checks | Expected evidence |
 | --- | --- | --- |

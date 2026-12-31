@@ -2,7 +2,7 @@
 
 Scope is a self-hostable personal and shared finance app for Android and iOS. It records transactions and virtual allocations. Funds stay in the user's accounts.
 
-**Status** · Phase 4C developer handoff. This repository contains specifications and planning materials. Application setup and runnable builds start with S01.
+**Status** · Phase 5A–5C development preview. [Run the checks and try the account and workspace flows](docs/REVIEW-5ABC.md). Device acceptance and release are pending.
 
 ## Development
 
@@ -11,6 +11,6 @@ Scope is a self-hostable personal and shared finance app for Android and iOS. It
 - [Design system](docs/DESIGN-SYSTEM.md), [UI decisions](docs/UI-ALIGNMENT.md) and [Figma coverage](docs/FIGMA-FLOW-COVERAGE.md)
 - [Contributor and agent guidance](AGENTS.md) and [implementation issue template](.github/ISSUE_TEMPLATE/implementation.md)
 
-The planned stack is Flutter, Python FastAPI and SQLite. Manual workflows remain available without AI.
+Scope uses Flutter, Python FastAPI and SQLite. Manual workflows remain available without AI.
 
 [MIT license](LICENSE)

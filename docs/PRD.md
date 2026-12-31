@@ -2,7 +2,7 @@
 
 **Date:** 26 December 2026 (updated 31 December 2026)\
 **Product:** Scope - Financial Management App\
-**Status:** Approved product requirements for private Android and iOS use; implementation pending.\
+**Status:** Approved product requirements for private Android and iOS use. [S01–S03 are in review](REVIEW-5ABC.md).\
 **Repository:** `scope-financial-app`
 
 ## 1. Product summary
@@ -123,6 +123,8 @@ Example (synthetic IDR): A owns Rp300,000 and B Rp200,000. A shared cash expense
 
 - **Transfers (FR-04).** Open Workspaces → Transfer between workspaces. Select an authorized source and destination in the same currency. Review both workspaces, principal, currency, date, fee and total outflow. Confirm once. Cancel and Done return to Workspaces and preserve the active tab. Activity → + offers Expense and Income only. Ownership balances shows member shares. Transferring the Owner role changes administration only.
 - **Disputes, refunds and reminders (FR-03, FR-12).** An affected member can dispute from Transaction details with a reason and see the dispute status. The dispute leaves balances unchanged. Record a linked refund from Transaction details. In Review refund, show its date, shares and any reduction or reversal of debt. From Debt details, send a reminder now or schedule it. Lock-screen previews stay generic or show the app name only.
+- **Account succession (FR-01).** Block deletion while the account owns any active shared workspace. The Owner must first transfer the role or close the workspace after settlement. The last instance administrator must appoint a successor before deletion.
+- **Membership continuity (FR-02).** Transferring the Owner role leaves the former Owner as a Viewer. They can leave after settlement. Authority changes preserve balances, debts and history. When a former member rejoins, keep the original membership and financial history. Apply the new invitation role and clear previous permissions.
 - **Profile and account (FR-01).** Keep Profile, Account and Privacy separate. Username is unique per instance, ignoring letter case. Photo and bio are optional. Account deletion revokes access, removes private profile data and preserves necessary shared financial history with identity anonymized where possible.
 - **Exports (FR-09).** Report view and export are separate permissions. Preview the workspace, period, data and format. Export only data the requesting user can see, including for transfers linked to private workspaces.
 - **Agents history (FR-11).** Chat and Works history is private to its user and workspace. Users can delete their history. Revoking workspace access removes normal access to that workspace's history. Confirmed financial records keep their own audit history. Exclude provider keys from history, export and logs.

@@ -1,7 +1,7 @@
 # Scope: Technical Design Document (TDD)
 
 **Date:** 27 December 2026 (updated 31 December 2026)\
-**Status:** Approved design baseline; implementation and verification pending.  
+**Status:** Approved design baseline. [Review the S01–S03 implementation](REVIEW-5ABC.md).\
 **Product:** Personal, self-hostable, MIT-licensed financial management application.  
 **Related documents:** [PRD](PRD.md), [Domain Glossary](../GLOSSARY.md), [ADR-001: SQLite](adr/0001-retain-sqlite.md).
 
@@ -368,6 +368,9 @@ See [Phase 3C alignment](UI-ALIGNMENT.md) for required decisions and coverage. A
 
 ## 5. Security, permissions and account lifecycle (TD-22, TD-25–28, TD-32, TD-41–42)
 
+- Before account deletion, check for another active instance administrator if the current user is an administrator. Reject deletion of the last administrator or any active Owner of an open shared workspace. Perform the checks and deletion in one serialized write transaction.
+- On confirmed Owner transfer, promote an active member in the same shared workspace. Retain the old Owner as an active Viewer with no grants, invalidate pending invitations and preserve both membership keys and all financial records. The former Owner can leave through the normal settlement checks.
+- On rejoining with a valid invitation, reactivate the original membership for that user and workspace. Clear all previous grants and apply only the invited role. Preserve historical balances and never issue an additional opening share. Audit rejoining separately from initial membership.
 - Separate instance administration from workspace ownership. Only instance administrator may authorize registration via distinct high-entropy one-time registration token. Workspace invitation code is exactly six numeric digits, scoped to intended workspace, single use, revocable, with 10-minute validity and rate limits on guesses. Protect low-entropy codes against disclosure using a server-held key/digest; never log them. First-instance admin bootstrap mechanism is an implementation detail and must not enable open registration. No email verification or email-based recovery is required.
 - Use Argon2id password hashing with library-generated salts and tested parameters. Do not store plaintext passwords. Apply login throttling and generic, non-enumerating error messages. Use cryptographically random opaque session tokens, hashed server-side, OS-protected device storage, expiration, and per-device revocation; after password recovery revoke prior sessions.
 - Generate a high-entropy single-use recovery code shown once to its account holder and stored only as a secure digest. Redeem atomically with password update, invalidate consumed/old recovery code and all sessions, and issue a new code once. Protect attempts by rate limiting. If user loses both password and recovery code, any additional recovery process must be separately designed and authorized; never silently weaken identity checks.
