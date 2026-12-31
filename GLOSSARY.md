@@ -4,8 +4,6 @@ Scope's financial management domain distinguishes actual cash, attributed owners
 
 ## Language
 
-**Member Deposit** — A recorded movement of existing funds from outside tracked workspaces into a workspace account after opening. It increases cash and the credited member's ownership balance. If the source is another tracked workspace and both sides are authorized, record an **Inter-workspace Transfer**.
-
 **Past-due Goal** — A goal whose optional target date has passed in the workspace timezone. It remains eligible for allocation under the normal rules.
 
 **Export Permission** — A grant to download authorized workspace data. Permission to view a report does not by itself grant download access.
@@ -38,7 +36,7 @@ Scope's financial management domain distinguishes actual cash, attributed owners
 
 **Unallocated Balance**: The portion of a **Member Balance** or **Workspace Cash Balance** not reserved by a **Goal Allocation**. _Avoid_: Free money.
 
-**Ownership Transfer**: A voluntary reassignment of the sending member's own funds to another member within one **Workspace**, without a change to its cash balance.
+**Owner role transfer** — A change of workspace administrator. Member balances, cash and financial history remain unchanged.
 
 **Refund**: Money returned against an original expense, attributed to the members entitled to the return and distinct from ordinary income.
 
@@ -62,12 +60,10 @@ Scope's financial management domain distinguishes actual cash, attributed owners
 
 **Viewer**: A member with read-only access to the workspace data they are authorized to see.
 
-**Inter-workspace Transfer**: The recorded movement of actual funds between the accounts represented by two workspaces, which may use different base currencies. It is distinct from an **Ownership Transfer**.
+**Inter-workspace Transfer** — A record of a completed movement between two distinct authorized workspaces with the same base currency. Equal principal amounts are linked across the two workspaces. Only a separate fee counts as an expense.
 
 **Archived Category**: A category no longer available for new transactions but retained in historical records.
 
 **Scope Instance**: An independently self-hosted Scope deployment with its own users, workspaces, and financial records. _Avoid_: Workspace.
 
 **Instance Administrator**: The person responsible for access to a **Scope Instance**, including authorization of account registration, distinct from a **Workspace Owner**.
-
-**Actual Exchange Rate**: The realized rate calculated from the actual amounts exchanged in a cross-currency **Inter-workspace Transfer**, distinct from a market reference rate. _Avoid_: Live market rate.
