@@ -59,11 +59,23 @@ def test_unsettled_debt_claim_and_allocations(client, group):
 
     with transaction(engine) as db:
         owner, item = synthetic_movement(db, w, m)
-        debt = db.run("INSERT INTO debts VALUES(NULL,?,?,?,?,100,1)", w, item, owner, m).lastrowid
+        debt = db.run(
+            "INSERT INTO debts(id,workspace_id,origin_transaction_id,creditor,debtor,original_minor,created_at) VALUES(NULL,?,?,?,?,100,1)",
+            w,
+            item,
+            owner,
+            m,
+        ).lastrowid
     blocked("unresolved_debt_or_claim")
     with transaction(engine) as db:
-        db.run("INSERT INTO debt_payments VALUES(NULL,?,100,'confirmed',1)", debt)
-        db.run("INSERT INTO debt_payments VALUES(NULL,?,50,'pending',2)", debt)
+        db.run(
+            "INSERT INTO debt_payments(id,debt_id,amount_minor,status,created_at) VALUES(NULL,?,100,'confirmed',1)",
+            debt,
+        )
+        db.run(
+            "INSERT INTO debt_payments(id,debt_id,amount_minor,status,created_at) VALUES(NULL,?,50,'pending',2)",
+            debt,
+        )
     blocked("unresolved_debt_or_claim")
     with transaction(engine) as db:
         db.run("UPDATE debt_payments SET status='rejected' WHERE status='pending'")

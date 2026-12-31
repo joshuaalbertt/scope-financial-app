@@ -10,8 +10,10 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.exceptions import HTTPException
 
 from .accounts import router as accounts
+from .activity import router as activity
 from .common import transaction
 from .db import database_path, engine_for
+from .ledger import router as ledger
 from .photos import router as photos
 from .workspaces import router as workspaces
 
@@ -82,4 +84,6 @@ def create_app(path: Path | None = None, key: bytes | None = None):
     app.include_router(accounts, prefix="/api/v1")
     app.include_router(photos, prefix="/api/v1")
     app.include_router(workspaces, prefix="/api/v1")
+    app.include_router(ledger, prefix="/api/v1")
+    app.include_router(activity, prefix="/api/v1")
     return app
