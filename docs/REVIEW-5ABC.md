@@ -6,7 +6,7 @@ This is an early development build. Use synthetic data. The mobile shell covers 
 
 | Stage | Where to check | Expected result |
 | --- | --- | --- |
-| 5A / S01 | [Migration and API tests](../backend/tests/test_foundation.py) and [CI](../.github/workflows/ci.yml) | A new SQLite database reaches 0009. A second upgrade and app restart retain the fixture. Another database starts empty. |
+| 5A / S01 | [Migration and API tests](../backend/tests/test_foundation.py) and [CI](../.github/workflows/ci.yml) | A new SQLite database reaches 0010. A second upgrade and app restart retain the fixture. Another database starts empty. |
 | 5B / S02 | [Account tests](../backend/tests/test_accounts.py) and [session tests](../backend/tests/test_credentials.py) | The registration token and recovery code each work once. Session expiry and revocation are tested separately. The last administrator cannot delete their account. |
 | 5C / S03 | [Workspace tests](../backend/tests/test_workspaces.py) and [settlement tests](../backend/tests/test_settlement.py) | The original Owner keeps the Rp500,000 opening share on transfer and becomes a Viewer. If settled, they can leave. A rejoin retains the membership ID and clears old grants. |
 | Flutter | [Widget tests](../frontend/test/widget_test.dart) | Get started, registration, code acknowledgement, sign-in, recovery, creating or joining a workspace, membership display and logout. The HTTP responses and secure storage are simulated. |
@@ -41,7 +41,7 @@ $env:SCOPE_SECRET = .\.venv\Scripts\python.exe -c "import secrets; print(secrets
 
 Use a synthetic email such as owner@example.org, a username such as demo_owner and a unique test password of 10–256 characters. Save the one-time recovery code privately. Initialization works only on an empty instance. Ctrl+C stops the server. Restart just the last command in the same shell to keep the review database and key. To promote another existing user later, use `python -m app.admin promote` in the active backend environment with current administrator credentials.
 
-Open [health](http://127.0.0.1:8000/api/v1/health) and [API explorer](http://127.0.0.1:8000/docs). Check revision 0009. All endpoint paths below start with /api/v1. Use the Authorize control for the current bearer token. Keep generated tokens and codes out of screenshots and issue reports.
+Open [health](http://127.0.0.1:8000/api/v1/health) and [API explorer](http://127.0.0.1:8000/docs). Check revision 0010. All endpoint paths below start with /api/v1. Use the Authorize control for the current bearer token. Keep generated tokens and codes out of screenshots and issue reports.
 
 1. POST /auth/login as the initial administrator. Authorize with the returned access token. Issue a registration token via POST /admin/registration-invitations. It expires after 24 hours and works once.
 2. POST /workspaces with a fresh UUID in Idempotency-Key. Generate one in PowerShell with `[guid]::NewGuid()`. Retry the same request and key to verify there is one workspace. Save its ID.

@@ -1,6 +1,6 @@
 # Scope implementation backlog
 
-S01–S03 are [ready for review](REVIEW-5ABC.md). [S04–S08](REVIEW-5DEFGH.md) are implemented for API review. S09–S12 remain open. IDs are planning references, independent of GitHub issue numbers. Follow [TDD §9](TDD.md) and the [PRD](PRD.md). Dependencies describe the proposed implementation order. Mark a row complete only with linked evidence. Keep unverified cases visible.
+S01–S03 are [ready for review](REVIEW-5ABC.md). [S04–S08](REVIEW-5DEFGH.md) are implemented for API review. [S09](REVIEW-5I.md) has automated contract checks and local restore evidence. S10–S12 remain open. IDs are planning references, independent of GitHub issue numbers. Follow [TDD §9](TDD.md) and the [PRD](PRD.md). Dependencies describe the proposed implementation order. Mark a row complete only with linked evidence. Keep unverified cases visible.
 
 | ID | Deliverable | Requires | Acceptance evidence |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ S01–S03 are [ready for review](REVIEW-5ABC.md). [S04–S08](REVIEW-5DEFGH.md) 
 | S06 | Debt and refund lifecycle · FR-03, FR-12 | S04 | Confirm partial and full claims, reject with reason, preserve repayment history and verify case C. Test scheduled and immediate reminders, dispatch permission, settlement suppression and restart deduplication. |
 | S07 | Goals and budgets · FR-06, FR-07 | S04 | Test available funds, over-allocation rejection, allocation release by contributor, optional and past-due dates, editable budget names, category uniqueness per scope and period, and zero limits. |
 | S08 | Reports, settings and export · FR-08, FR-09 | S05, S06, S07 | Reconcile totals across periods. Distinguish empty, denied and failed states. Verify separate export grants, preview period, file contents and private transfer redaction. |
-| S09 | API integration and operations · TDD §§4–8 | S08 | Validate generated OpenAPI against actual responses, audit records, concurrent writes and retries. Test encrypted backup and isolated restore against the original ledger. |
+| S09 | API integration and operations · TDD §§4–8 | S08 | [API responses](../backend/tests/test_contract.py), [audit, contention and retry](../backend/tests/test_operations.py), [upgrades](../backend/tests/test_upgrade.py) and [encrypted backup with isolated restore](../backend/tests/test_backup.py). Repeat on the selected storage host before real use. |
 | S10 | Manual mobile workflows · FR-01–09, FR-12 | S09 | Bind Flutter views to the API. Verify five tabs, workspace switching, amount entry, failed saves, settings and the [retest matrix](DEVELOPER-HANDOFF.md) on physical Android with AI disabled. |
 | S11 | Private installation and synchronization · FR-01 | S10 | Document private install and persistent storage. Test Android and iOS independently, stale state after revocation and cross-device refresh. Record unresolved signing or hosting choices. |
 | S12 | Optional Agents and final acceptance · FR-11 | S11 | Test absent key and provider failure, minimal authorized context, preview and explicit confirmation, denial after permission change, private Chat and Works deletion and independent audit retention. Rerun manual regression and release checks. |

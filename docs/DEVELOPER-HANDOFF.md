@@ -2,12 +2,12 @@
 
 **Phase 4C, step 3** · Documentation baseline [b26adeb](https://github.com/joshuaalbertt/scope-financial-app/commit/b26adebc3139abe28a624288d4a6e450b78d8cac)
 
-Scope records personal and shared finances in a private, self-hosted instance. The [Phase 5A–5C preview](REVIEW-5ABC.md) includes the application foundation, private accounts and workspace access. Deployment and device acceptance are pending.
+Scope records personal and shared finances in a private, self-hosted instance. The [Phase 5A–5C preview](REVIEW-5ABC.md) includes the application foundation, private accounts and workspace access. The [financial API](REVIEW-5DEFGH.md) and [operations checks](REVIEW-5I.md) cover S04–S09. Deployment and device acceptance are pending.
 
 ## Start here
 
 1. Read [product behavior](PRD.md), [technical design](TDD.md), [financial vocabulary](../GLOSSARY.md) and [the SQLite decision](adr/0001-retain-sqlite.md).
-2. Select the first eligible item in the [implementation backlog](IMPLEMENTATION-BACKLOG.md). Review [S04–S08](REVIEW-5DEFGH.md) before starting S09. Defer live providers and deployment to their own items.
+2. Select the first eligible item in the [implementation backlog](IMPLEMENTATION-BACKLOG.md). Review [the API contract and recovery checks](REVIEW-5I.md) before connecting the S10 mobile screens. Defer live providers and deployment to their own items.
 3. For UI work, consult the [design system](DESIGN-SYSTEM.md), [alignment register](UI-ALIGNMENT.md) and [flow evidence](FIGMA-FLOW-COVERAGE.md). The Phase 4C transfer decision takes precedence over the earlier two-route proposal.
 4. Use the [issue template](../.github/ISSUE_TEMPLATE/implementation.md) to capture the work ID, dependencies, acceptance cases and evidence. Check for an existing issue with the same ID before opening one.
 
@@ -19,7 +19,7 @@ Run the following checks from the indicated directories.
 
 | Directory | Checks | Expected evidence |
 | --- | --- | --- |
-| backend/ | `alembic upgrade head`, `alembic current`, `python -m pytest` | Current revision matches head, isolated tests pass |
+| backend/ | `alembic upgrade head`, `alembic current`, `python -m pytest -q --check-api-coverage` | Current revision matches head, isolated tests pass |
 | frontend/ | `flutter pub get`, `flutter analyze`, `flutter test` | Dependencies resolve, analyzer succeeds and widget tests pass |
 | Repository root | `git diff --check`, `git status --short` | Review all changed files and exclude local artifacts |
 

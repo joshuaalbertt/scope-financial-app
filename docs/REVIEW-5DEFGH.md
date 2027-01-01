@@ -40,7 +40,7 @@ Set-Location backend
 .\.venv\Scripts\ruff.exe format --check app tests alembic
 ```
 
-Untuk tes manual gunakan [instance lokal terisolasi](REVIEW-5ABC.md#start-an-isolated-local-instance). Migrasikan database uji dengan `alembic upgrade head`. Verifikasi `alembic current` dan `GET /api/v1/health` menunjukkan `0009`. Database yang sudah diinisialisasi tidak perlu admin baru. Jangan jalankan migrasi pada data nyata untuk review ini.
+Untuk tes manual gunakan [instance lokal terisolasi](REVIEW-5ABC.md#start-an-isolated-local-instance). Migrasikan database uji dengan `alembic upgrade head`. Verifikasi `alembic current` dan `GET /api/v1/health` menunjukkan `0010`. Database yang sudah diinisialisasi tidak perlu admin baru. Jangan jalankan migrasi pada data nyata untuk review ini.
 
 ## Cara mencoba API
 
@@ -75,4 +75,4 @@ Setiap penulisan keuangan memakai header `Idempotency-Key` berupa UUID baru per 
 - Pengingat berada di dalam aplikasi. Kirim `{}` untuk pengingat langsung atau `{"due_at":...}` dengan waktu Unix dalam detik untuk jadwal sekali kirim. Server memeriksa saat mulai dan setiap 30 detik. Pilihan tampilan notifikasi hanya nama aplikasi atau teks generik. Layanan push perangkat belum diaktifkan.
 - Pilihan bahasa, tema, urutan Home yang mempertahankan Budget left, dan privasi notifikasi disimpan melalui `/me/preferences`. Pilihan periode per pengguna disimpan di `/workspaces/{w}/period`. Katalog sementara `icon_key` dan `color_key` ada di [planning.py](../backend/app/planning.py) untuk dicocokkan dengan Figma pada 5J.
 - Ekspor transaksi menggunakan tanggal bisnis, pembayaran menggunakan tanggal bayar, kontribusi menggunakan waktu pencatatan di zona workspace. Detail goal dan utang yang terpilih menunjukkan status saat ekspor. Pengaturan dan kategori merupakan data saat ini. Ekspor laporan menggunakan batas periode yang dipilih.
-- 5I mencakup pemeriksaan kontrak, operasi, pencadangan dan pemulihan. Uji di HP, aksesibilitas, tampilan akhir, serta instalasi privat tetap terpisah.
+- [5I](REVIEW-5I.md) mencakup pemeriksaan kontrak, operasi, pencadangan dan pemulihan. Uji di HP, aksesibilitas, tampilan akhir, serta instalasi privat tetap terpisah.

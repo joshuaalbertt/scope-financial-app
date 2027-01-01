@@ -261,6 +261,8 @@ A write transaction reserves write access before any balance-sensitive read. All
 
 Use versioned /api/v1 endpoints, HTTPS, JSON, authenticated opaque bearer sessions, server-validated types, and explicit resource scoping. FastAPI/Pydantic schemas validate requests and publish OpenAPI. API money fields are decimal strings with two decimal places at most (e.g. "100000.50"); convert exactly to minor units. Return canonical money amounts as strings and include currency. The client never sends trusted signed derived balance effects.
 
+For the S09 implementation, see [response contracts](../backend/app/responses.py) and [verification steps](REVIEW-5I.md). The generated `/openapi.json` describes the running version. CI checks success coverage per method and path as well as the error responses exercised by the suite.
+
 ### 4.1 Endpoint surface
 
 Paths below are relative to /api/v1. Route names constitute the baseline logical contract; implementation details may use equivalently scoped routes if OpenAPI and callers stay consistent. All reads and writes are subject to server authorization.
@@ -381,6 +383,8 @@ See [Phase 3C alignment](UI-ALIGNMENT.md) for required decisions and coverage. A
 - Use HTTPS for all deployed API calls. Test cross-workspace access, direct API requests, deleted/revoked identities and private transfer references. Account deletion removes private data and anonymizes necessary shared historical identity where possible without destroying balances or financial audit integrity. No data migration from old spreadsheets is included.
 
 ## 6. Reminder, backup and operation (TD-42–44)
+
+See [the operator guide](REVIEW-5I.md) for key handling, storage assumptions, the UTC schedule and isolated restore tests. Migration 0010 protects `audit_events` against updates and deletes. The `audit_trail` view resolves entity type and actor membership using retained membership IDs.
 
 Single SQLite authority is persistent, on the same host as the backend; keep database services private. Deploy configuration and provider are deferred, prioritizing free or inexpensive hosting that supports durable storage, HTTPS and backups. Backups are never public build artifacts.
 
