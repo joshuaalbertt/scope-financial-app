@@ -4,6 +4,7 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import Field
 
+from . import responses as out
 from .accounts import normalized
 from .common import DB, Body, RecordId, check, now
 from .domain.amounts import Id, Signed, Split, bounded, positive, signed
@@ -56,7 +57,7 @@ class Confirm(Version):
     confirm: Literal[True]
 
 
-@router.get("/categories")
+@router.get("/categories", response_model=list[out.CategoryInfo])
 def categories(w: RecordId, db: DB, include_archived: bool = False):
     membership(db, w)
     return db.rows(
@@ -66,7 +67,7 @@ def categories(w: RecordId, db: DB, include_archived: bool = False):
     )
 
 
-@router.post("/categories", status_code=201)
+@router.post("/categories", status_code=201, response_model=out.Category)
 @write(P.CATEGORY)
 def new_category(w: RecordId, data: Category, db: DB, key: Key):
     c = db.run(
@@ -87,7 +88,7 @@ def active_category(db, w, c, v):
     check(row.version == v, 409, "stale_category")
 
 
-@router.patch("/categories/{c}")
+@router.patch("/categories/{c}", response_model=out.Renamed)
 @write(P.CATEGORY)
 def rename(w: RecordId, c: RecordId, data: Rename, db: DB, key: Key):
     active_category(db, w, c, data.version)
@@ -101,7 +102,7 @@ def rename(w: RecordId, c: RecordId, data: Rename, db: DB, key: Key):
     return dict(id=c, name=data.name, version=data.version + 1)
 
 
-@router.post("/categories/{c}/archive")
+@router.post("/categories/{c}/archive", response_model=out.Archived)
 @write(P.CATEGORY)
 def archive(w: RecordId, c: RecordId, data: Version, db: DB, key: Key):
     active_category(db, w, c, data.version)
@@ -110,7 +111,7 @@ def archive(w: RecordId, c: RecordId, data: Version, db: DB, key: Key):
     return dict(id=c, archived=True)
 
 
-@router.post("/categories/{c}/delete")
+@router.post("/categories/{c}/delete", response_model=out.Removed)
 @write(P.CATEGORY)
 def delete_category(w: RecordId, c: RecordId, data: Confirm, db: DB, key: Key):
     active_category(db, w, c, data.version)
@@ -170,7 +171,7 @@ def prepare(db, w, actor, data, old=None):
     return n, n if income else 0 if private else -n, effects
 
 
-@router.post("/transactions/preview")
+@router.post("/transactions/preview", response_model=out.Preview)
 def preview(w: RecordId, data: Entry, db: DB):
     actor = require_permission(db, w, P.CREATE)
     n, cash, effects = prepare(db, w, actor, data)
@@ -210,7 +211,7 @@ def save(db, w, data, old=None):
     return body
 
 
-@router.post("/transactions", status_code=201)
+@router.post("/transactions", status_code=201, response_model=out.Posted)
 @write(P.CREATE)
 def add_transaction(w: RecordId, data: Entry, db: DB, key: Key):
     return save(db, w, data)
@@ -232,7 +233,7 @@ def editable(db, w, t, v):
     return old
 
 
-@router.patch("/transactions/{t}")
+@router.patch("/transactions/{t}", response_model=out.Posted)
 @write(P.EDIT)
 def edit_transaction(w: RecordId, t: RecordId, data: Edit, db: DB, key: Key):
     old = editable(db, w, t, data.version)
@@ -240,7 +241,7 @@ def edit_transaction(w: RecordId, t: RecordId, data: Edit, db: DB, key: Key):
     return save(db, w, data, old)
 
 
-@router.post("/transactions/{t}/cancel")
+@router.post("/transactions/{t}/cancel", response_model=out.Posted)
 @write(P.EDIT)
 def cancel_transaction(w: RecordId, t: RecordId, data: Cancel, db: DB, key: Key):
     old = editable(db, w, t, data.version)
@@ -254,7 +255,7 @@ def cancel_transaction(w: RecordId, t: RecordId, data: Cancel, db: DB, key: Key)
     return record(db, w, t, db.actor, "transaction.cancelled", data.reason)
 
 
-@router.get("/transactions/{t}")
+@router.get("/transactions/{t}", response_model=out.Detail)
 def details(w: RecordId, t: RecordId, db: DB):
     membership(db, w)
     body = snapshot(db, w, t)
@@ -271,7 +272,7 @@ def details(w: RecordId, t: RecordId, db: DB):
     return body
 
 
-@router.get("/balances")
+@router.get("/balances", response_model=out.Balance)
 def balance(w: RecordId, db: DB):
     actor = membership(db, w)
     return dict(currency=actor.currency, **balances(db, w))
@@ -281,7 +282,7 @@ class Dispute(Body):
     reason: Reason
 
 
-@router.post("/transactions/{t}/disputes")
+@router.post("/transactions/{t}/disputes", response_model=out.Status)
 @write()
 def dispute(w: RecordId, t: RecordId, data: Dispute, db: DB, key: Key):
     row = tx(db, w, t)
@@ -305,7 +306,7 @@ def dispute(w: RecordId, t: RecordId, data: Dispute, db: DB, key: Key):
     return dict(id=i, status="open")
 
 
-@router.patch("/transactions/{t}/disputes/{i}")
+@router.patch("/transactions/{t}/disputes/{i}", response_model=out.Status)
 @write()
 def resolve(w: RecordId, t: RecordId, i: RecordId, data: Dispute, db: DB, key: Key):
     d = one(
@@ -343,7 +344,7 @@ class Reconcile(Body):
     reason: Reason
 
 
-@router.post("/reconciliations")
+@router.post("/reconciliations", response_model=out.Reconciliation)
 @write(P.RECONCILE)
 def observe(w: RecordId, data: Observe, db: DB, key: Key):
     cash = signed(balances(db, w)["balance"])
@@ -369,7 +370,7 @@ def observe(w: RecordId, data: Observe, db: DB, key: Key):
     )
 
 
-@router.post("/reconciliations/{i}/correct")
+@router.post("/reconciliations/{i}/correct", response_model=out.Posted)
 @write(P.RECONCILE)
 def correct_balance(w: RecordId, i: RecordId, data: Reconcile, db: DB, key: Key):
     row = one(db, "SELECT * FROM reconciliations WHERE workspace_id=? AND id=?", w, i)

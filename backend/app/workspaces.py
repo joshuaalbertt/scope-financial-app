@@ -11,6 +11,7 @@ import pycountry
 from fastapi import APIRouter, Header, Request
 from pydantic import Field, StrictBool, StringConstraints, field_validator
 
+from . import responses as out
 from .common import DB, Body, RecordId, check, digest, keyed, now
 
 router = APIRouter()
@@ -206,7 +207,7 @@ def summary(db, w):
     )
 
 
-@router.get("/workspaces")
+@router.get("/workspaces", response_model=list[out.Workspace])
 def workspaces(db: DB):
     ids = (
         db.run(
@@ -220,12 +221,12 @@ def workspaces(db: DB):
     return [summary(db, w) for w in ids]
 
 
-@router.get("/workspaces/{w}")
+@router.get("/workspaces/{w}", response_model=out.Workspace)
 def detail(w: RecordId, db: DB):
     return summary(db, w)
 
 
-@router.post("/workspaces", status_code=201)
+@router.post("/workspaces", status_code=201, response_model=out.Workspace)
 def create(data: Create, db: DB, request_key: Annotated[UUID, Header(alias="Idempotency-Key")]):
     fingerprint = digest(data.model_dump_json())
     previous = db.one(
@@ -272,7 +273,7 @@ def create(data: Create, db: DB, request_key: Annotated[UUID, Header(alias="Idem
     return summary(db, w)
 
 
-@router.patch("/workspaces/{w}")
+@router.patch("/workspaces/{w}", response_model=out.Workspace)
 def update(w: RecordId, data: Update, db: DB):
     actor = membership(db, w, True)
     check(data.currency is None or data.currency == actor.currency, 409, "currency_locked")
@@ -287,7 +288,7 @@ def update(w: RecordId, data: Update, db: DB):
     return summary(db, w)
 
 
-@router.get("/workspaces/{w}/memberships")
+@router.get("/workspaces/{w}/memberships", response_model=list[out.Member])
 def members(w: RecordId, db: DB):
     actor = membership(db, w)
     rows = db.rows(
@@ -311,7 +312,7 @@ def members(w: RecordId, db: DB):
     ]
 
 
-@router.patch("/workspaces/{w}/memberships/{m}/permissions")
+@router.patch("/workspaces/{w}/memberships/{m}/permissions", response_model=out.Granted)
 def grant(w: RecordId, m: RecordId, data: Grants, db: DB):
     membership(db, w, True)
     check(target(db, w, m).role == "editor", 409, "editor_required")
@@ -323,7 +324,7 @@ def grant(w: RecordId, m: RecordId, data: Grants, db: DB):
     return {"version": version, "permissions": sorted(data.permissions)}
 
 
-@router.post("/workspaces/{w}/invitations", status_code=201)
+@router.post("/workspaces/{w}/invitations", status_code=201, response_model=out.NewInvitation)
 def invite(w: RecordId, data: Invitation, request: Request, db: DB):
     actor = membership(db, w, True)
     check(actor.kind == "shared", 409, "private_workspace")
@@ -356,7 +357,7 @@ def invite(w: RecordId, data: Invitation, request: Request, db: DB):
     return {"id": iid, "code": code, "expires_at": t + 600, "workspace_id": w, "role": data.role}
 
 
-@router.get("/workspaces/{w}/invitations")
+@router.get("/workspaces/{w}/invitations", response_model=list[out.Invitation])
 def invitations(w: RecordId, db: DB):
     membership(db, w, True)
     return db.rows(
@@ -367,7 +368,7 @@ def invitations(w: RecordId, db: DB):
     )
 
 
-@router.post("/workspaces/{w}/invitations/{iid}/revoke")
+@router.post("/workspaces/{w}/invitations/{iid}/revoke", response_model=out.Revoked)
 def cancel_invite(w: RecordId, iid: RecordId, db: DB):
     membership(db, w, True)
     check(
@@ -385,7 +386,7 @@ def cancel_invite(w: RecordId, iid: RecordId, db: DB):
     return {"revoked": True}
 
 
-@router.post("/workspace-invitations/redeem")
+@router.post("/workspace-invitations/redeem", response_model=out.Workspace)
 def redeem(data: Redeem, request: Request, db: DB):
     t = now()
     entry = db.one(
@@ -441,17 +442,17 @@ def end_membership(db, w, m, data, emergency):
     return {"status": status, "version": version}
 
 
-@router.post("/workspaces/{w}/memberships/{m}/leave")
+@router.post("/workspaces/{w}/memberships/{m}/leave", response_model=out.Ended)
 def leave(w: RecordId, m: RecordId, data: Confirm, db: DB):
     return end_membership(db, w, m, data, False)
 
 
-@router.post("/workspaces/{w}/memberships/{m}/revoke")
+@router.post("/workspaces/{w}/memberships/{m}/revoke", response_model=out.Ended)
 def revoke(w: RecordId, m: RecordId, data: Confirm, db: DB):
     return end_membership(db, w, m, data, True)
 
 
-@router.post("/workspaces/{w}/memberships/{m}/transfer-owner")
+@router.post("/workspaces/{w}/memberships/{m}/transfer-owner", response_model=out.OwnerChange)
 def transfer_owner(w: RecordId, m: RecordId, data: Confirm, db: DB):
     actor = membership(db, w, True)
     check(data.confirm, 422, "confirmation_required")
@@ -476,7 +477,7 @@ def invalidate_invites(db, w):
     )
 
 
-@router.post("/workspaces/{w}/close")
+@router.post("/workspaces/{w}/close", response_model=out.Closed)
 def close(w: RecordId, data: Confirm, db: DB):
     actor = membership(db, w, True)
     check(data.confirm, 422, "confirmation_required")

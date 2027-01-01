@@ -1,6 +1,7 @@
 import secrets
 
 import pytest
+from contract import Contract
 from fastapi.testclient import TestClient
 
 from app.accounts import Identity, bootstrap
@@ -8,12 +9,39 @@ from app.db import migrate
 from app.main import create_app
 
 
+def pytest_addoption(parser):
+    parser.addoption(
+        "--check-api-coverage",
+        action="store_true",
+        help="Require a validated success for each documented API operation",
+    )
+
+
+@pytest.fixture(scope="session")
+def contract(tmp_path_factory, request):
+    app = create_app(tmp_path_factory.mktemp("contract") / "spec.db", secrets.token_bytes(32))
+    try:
+        contract = Contract(app.openapi())
+    finally:
+        app.state.engine.dispose()
+    yield contract
+    if request.config.getoption("--check-api-coverage"):
+        count, missing = contract.coverage()
+        reporter = request.config.pluginmanager.get_plugin("terminalreporter")
+        if reporter:
+            reporter.write_line(
+                f"OpenAPI: {count}/{len(contract.operations)} operations with validated 2xx responses"
+            )
+        assert not missing, sorted(missing)
+
+
 @pytest.fixture
-def client(tmp_path):
+def client(tmp_path, contract):
     path = tmp_path / "api.db"
     migrate(path)
     app = create_app(path, secrets.token_bytes(32))
     with TestClient(app) as c:
+        c.event_hooks["response"].append(contract.check)
         yield c
 
 

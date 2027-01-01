@@ -20,7 +20,7 @@ class Preferences(Body):
     ] = ["budget_left"]
 
 
-@router.get("/me/preferences")
+@router.get("/me/preferences", response_model=Preferences)
 def preferences(db: DB):
     row = db.one("SELECT * FROM preferences WHERE user_id=?", db.uid)
     if not row:
@@ -33,7 +33,7 @@ def preferences(db: DB):
     )
 
 
-@router.put("/me/preferences")
+@router.put("/me/preferences", response_model=Preferences)
 def save_preferences(data: Preferences, db: DB):
     check(
         "budget_left" in data.home_order and len(data.home_order) == len(set(data.home_order)),
@@ -57,7 +57,7 @@ class Period(Body):
     month: Month | None = None
 
 
-@router.get("/workspaces/{w}/period")
+@router.get("/workspaces/{w}/period", response_model=Period)
 def get_period(w: RecordId, db: DB):
     day = today(membership(db, w))
     return db.one(
@@ -65,7 +65,7 @@ def get_period(w: RecordId, db: DB):
     ) or dict(year=int(day[:4]), month=int(day[5:7]))
 
 
-@router.put("/workspaces/{w}/period")
+@router.put("/workspaces/{w}/period", response_model=Period)
 def set_period(w: RecordId, data: Period, db: DB):
     membership(db, w)
     db.run(

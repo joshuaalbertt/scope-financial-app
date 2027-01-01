@@ -8,8 +8,8 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Response
-from fastapi.responses import JSONResponse
 
+from . import responses as out
 from .common import DB, RecordId, check
 from .debts import payment_view, view
 from .planning import budget_view, goal_view
@@ -229,7 +229,7 @@ def select(db, w, year, month, member, dataset, format):
     return meta, output
 
 
-@router.get("/exports/preview")
+@router.get("/exports/preview", response_model=out.ExportPreview)
 def export_preview(
     w: RecordId,
     year: Year,
@@ -248,8 +248,13 @@ def export_preview(
     )
 
 
-@router.get("/exports")
+@router.get(
+    "/exports",
+    response_model=out.Export,
+    responses={200: {"content": {"text/csv": {"schema": {"type": "string"}}}}},
+)
 def export(
+    response: Response,
     w: RecordId,
     year: Year,
     db: DB,
@@ -264,5 +269,6 @@ def export(
         "Content-Disposition": f'attachment; filename="scope-{w}-{meta["start"]}-{dataset}.{format}"'
     }
     if format == "json":
-        return JSONResponse(dict(**meta, dataset=dataset, data=output), headers=headers)
+        response.headers.update(headers)
+        return dict(**meta, dataset=dataset, data=output)
     return Response(as_csv(output, meta), headers=headers, media_type="text/csv")

@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Request
 from pydantic import Field
 
+from . import responses as out
 from .common import DB, Body, RecordId, check, now
 from .domain.amounts import Id, bounded, positive, signed, usage
 from .services.finance import Day, Key, balances, one, today, valid_day, write
@@ -115,7 +116,7 @@ def goal_view(db, row, actor):
     )
 
 
-@router.get("/goals")
+@router.get("/goals", response_model=list[out.Goal])
 def goals(w: RecordId, db: DB, include_cancelled: bool = False):
     actor = membership(db, w)
     return [
@@ -128,7 +129,7 @@ def goals(w: RecordId, db: DB, include_cancelled: bool = False):
     ]
 
 
-@router.get("/goals/{g}")
+@router.get("/goals/{g}", response_model=out.GoalDetail)
 def goal_details(w: RecordId, g: RecordId, db: DB):
     actor = membership(db, w)
     row = goal(db, w, g)
@@ -178,7 +179,7 @@ def finish(db, w, g, bump=True):
     return dict(**goal_view(db, goal(db, w, g), db.actor), balances=balances(db, w))
 
 
-@router.post("/goals", status_code=201)
+@router.post("/goals", status_code=201, response_model=out.GoalResult)
 @write(P.GOAL)
 def create_goal(w: RecordId, data: Goal, db: DB, key: Key):
     validate_date(db.actor, data.target_date)
@@ -206,7 +207,7 @@ def field(data, row, name):
     return getattr(data, name) if name in data.model_fields_set else row[name]
 
 
-@router.patch("/goals/{g}")
+@router.patch("/goals/{g}", response_model=out.GoalResult)
 @write(P.GOAL)
 def edit_goal(w: RecordId, g: RecordId, data: GoalEdit, db: DB, key: Key):
     row = goal(db, w, g)
@@ -227,8 +228,8 @@ def edit_goal(w: RecordId, g: RecordId, data: GoalEdit, db: DB, key: Key):
     return finish(db, w, g)
 
 
-@router.post("/goals/{g}/contributions/preview")
-@router.post("/goals/{g}/release/preview")
+@router.post("/goals/{g}/contributions/preview", response_model=out.GoalPreview)
+@router.post("/goals/{g}/release/preview", response_model=out.GoalPreview)
 def preview_goal(w: RecordId, g: RecordId, data: Contribution, db: DB, request: Request):
     db.actor = require_permission(db, w, P.GOAL)
     row = goal(db, w, g)
@@ -255,7 +256,7 @@ def preview_goal(w: RecordId, g: RecordId, data: Contribution, db: DB, request: 
     )
 
 
-@router.post("/goals/{g}/contributions")
+@router.post("/goals/{g}/contributions", response_model=out.GoalResult)
 @write(P.GOAL)
 def allocate(w: RecordId, g: RecordId, data: Contribution, db: DB, key: Key):
     validate_goal(db, goal(db, w, g), data.version)
@@ -263,7 +264,7 @@ def allocate(w: RecordId, g: RecordId, data: Contribution, db: DB, key: Key):
     return finish(db, w, g)
 
 
-@router.post("/goals/{g}/release")
+@router.post("/goals/{g}/release", response_model=out.GoalResult)
 @write(P.GOAL)
 def release(w: RecordId, g: RecordId, data: Contribution, db: DB, key: Key):
     validate_goal(db, goal(db, w, g), data.version)
@@ -271,7 +272,7 @@ def release(w: RecordId, g: RecordId, data: Contribution, db: DB, key: Key):
     return finish(db, w, g)
 
 
-@router.post("/goals/{g}/reallocate")
+@router.post("/goals/{g}/reallocate", response_model=out.Reallocated)
 @write(P.GOAL)
 def reallocate(w: RecordId, g: RecordId, data: Reallocate, db: DB, key: Key):
     check(g != data.destination, 422, "same_goal")
@@ -283,7 +284,7 @@ def reallocate(w: RecordId, g: RecordId, data: Reallocate, db: DB, key: Key):
     return dict(source=finish(db, w, g), destination=finish(db, w, data.destination))
 
 
-@router.post("/goals/{g}/cancel")
+@router.post("/goals/{g}/cancel", response_model=out.GoalResult)
 @write(P.GOAL)
 def cancel_goal(w: RecordId, g: RecordId, data: Confirm, db: DB, key: Key):
     validate_goal(db, goal(db, w, g), data.version)
@@ -354,7 +355,7 @@ def budget_view(db, row, currency):
     )
 
 
-@router.get("/budgets")
+@router.get("/budgets", response_model=list[out.Budget])
 def budgets(w: RecordId, db: DB, include_archived: bool = False):
     actor = membership(db, w)
     return [
@@ -367,13 +368,13 @@ def budgets(w: RecordId, db: DB, include_archived: bool = False):
     ]
 
 
-@router.get("/budgets/{b}")
+@router.get("/budgets/{b}", response_model=out.Budget)
 def budget_details(w: RecordId, b: RecordId, db: DB):
     actor = membership(db, w)
     return budget_view(db, budget(db, w, b), actor.currency)
 
 
-@router.post("/budgets", status_code=201)
+@router.post("/budgets", status_code=201, response_model=out.Budget)
 @write(P.BUDGET)
 def create_budget(w: RecordId, data: Budget, db: DB, key: Key):
     category_for(db, w, data.category_id, "expense")
@@ -403,7 +404,7 @@ def active_budget(db, w, b, v):
     return row
 
 
-@router.patch("/budgets/{b}")
+@router.patch("/budgets/{b}", response_model=out.Budget)
 @write(P.BUDGET)
 def edit_budget(w: RecordId, b: RecordId, data: BudgetEdit, db: DB, key: Key):
     row = active_budget(db, w, b, data.version)
@@ -424,7 +425,7 @@ def edit_budget(w: RecordId, b: RecordId, data: BudgetEdit, db: DB, key: Key):
     return budget_view(db, budget(db, w, b), db.actor.currency)
 
 
-@router.post("/budgets/{b}/archive")
+@router.post("/budgets/{b}/archive", response_model=out.Status)
 @write(P.BUDGET)
 def archive_budget(w: RecordId, b: RecordId, data: Version, db: DB, key: Key):
     active_budget(db, w, b, data.version)

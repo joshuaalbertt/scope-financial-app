@@ -2,6 +2,7 @@ from typing import Literal
 
 from fastapi import APIRouter
 
+from . import responses as out
 from .common import DB, Body, RecordId, check, now
 from .domain.amounts import Id, bounded, positive
 from .services.finance import Day, Key, actual, write
@@ -46,7 +47,7 @@ def validate(db, data):
     return a, b, n, fee
 
 
-@router.get("/workspaces/{w}/transfer-destinations")
+@router.get("/workspaces/{w}/transfer-destinations", response_model=list[out.Destination])
 def destinations(w: RecordId, db: DB):
     source = require_permission(db, w, P.CREATE)
     result = []
@@ -62,7 +63,7 @@ def destinations(w: RecordId, db: DB):
     return result
 
 
-@router.post("/transfers/preview")
+@router.post("/transfers/preview", response_model=out.TransferPreview)
 def preview_transfer(data: Movement, db: DB):
     a, b, n, fee = validate(db, data)
     return dict(
@@ -76,7 +77,7 @@ def preview_transfer(data: Movement, db: DB):
     )
 
 
-@router.post("/transfers", status_code=201)
+@router.post("/transfers", status_code=201, response_model=out.Transfer)
 @write(P.CREATE, both=True)
 def transfer(data: Completed, db: DB, key: Key):
     a, b, n, fee = validate(db, data)
@@ -149,6 +150,6 @@ def visible_transfers(db, w, start="0001-01-01", end="9999-12-31", member=None):
     return result
 
 
-@router.get("/workspaces/{w}/transfers")
+@router.get("/workspaces/{w}/transfers", response_model=list[out.VisibleTransfer])
 def transfers(w: RecordId, db: DB):
     return visible_transfers(db, w)

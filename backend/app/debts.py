@@ -5,6 +5,7 @@ import asyncio
 from fastapi import APIRouter
 from sqlalchemy.exc import OperationalError
 
+from . import responses as out
 from .common import DB, Body, RecordId, check, now, transaction
 from .domain.amounts import Id, positive
 from .services.finance import Day, Key, Reason, actual, notify, one, write
@@ -48,7 +49,7 @@ def debt_list(db, w, member=None):
     ]
 
 
-@router.get(base)
+@router.get(base, response_model=out.Debts)
 def debts(w: RecordId, db: DB):
     actor = membership(db, w)
     result = debt_list(db, w)
@@ -83,7 +84,7 @@ def payment_view(r):
     )
 
 
-@router.get(base + "/{d}")
+@router.get(base + "/{d}", response_model=out.DebtDetail)
 def debt_detail(w: RecordId, d: RecordId, db: DB):
     member = membership(db, w)
     row = debt(db, w, d)
@@ -108,7 +109,7 @@ class Payment(Body):
     payment_date: Day
 
 
-@router.post(base + "/{d}/payments", status_code=201)
+@router.post(base + "/{d}/payments", status_code=201, response_model=out.Claim)
 @write(party=True)
 def submit_payment(w: RecordId, d: RecordId, data: Payment, db: DB, key: Key):
     row = debt(db, w, d)
@@ -176,13 +177,13 @@ def decide(db, w, d, p, reason=None):
     return dict(id=p, status=status, debt=view(current))
 
 
-@router.post(base + "/{d}/payments/{p}/confirm")
+@router.post(base + "/{d}/payments/{p}/confirm", response_model=out.Decision)
 @write(party=True)
 def approve_payment(w: RecordId, d: RecordId, p: RecordId, data: Accept, db: DB, key: Key):
     return decide(db, w, d, p)
 
 
-@router.post(base + "/{d}/payments/{p}/reject")
+@router.post(base + "/{d}/payments/{p}/reject", response_model=out.Decision)
 @write(party=True)
 def reject_payment(w: RecordId, d: RecordId, p: RecordId, data: Reject, db: DB, key: Key):
     return decide(db, w, d, p, data.reason)
@@ -238,7 +239,7 @@ async def worker(engine, stop):
                 continue
 
 
-@router.post(base + "/{d}/reminders")
+@router.post(base + "/{d}/reminders", response_model=out.Reminder)
 @write(party=True)
 def remind(w: RecordId, d: RecordId, data: Schedule, db: DB, key: Key):
     row = debt(db, w, d)
@@ -263,7 +264,7 @@ def remind(w: RecordId, d: RecordId, data: Schedule, db: DB, key: Key):
     return one(db, "SELECT id,status,due_at FROM debt_reminders WHERE id=?", r)
 
 
-@router.get(base + "/{d}/reminders")
+@router.get(base + "/{d}/reminders", response_model=list[out.Scheduled])
 def reminders(w: RecordId, d: RecordId, db: DB):
     actor = membership(db, w)
     check(actor.id == debt(db, w, d).creditor)
@@ -275,7 +276,7 @@ def reminders(w: RecordId, d: RecordId, db: DB):
     )
 
 
-@router.post(base + "/{d}/reminders/{r}/cancel")
+@router.post(base + "/{d}/reminders/{r}/cancel", response_model=out.Status)
 @write(party=True)
 def cancel_reminder(w: RecordId, d: RecordId, r: RecordId, data: Accept, db: DB, key: Key):
     check(db.actor.id == debt(db, w, d).creditor)
@@ -302,7 +303,7 @@ VISIBLE = """ FROM notifications n JOIN memberships m ON n.recipient=m.id JOIN w
     AND d.debtor=m.id AND d.principal>d.paid AND c.status='active'))"""
 
 
-@router.get("/notifications")
+@router.get("/notifications", response_model=list[out.Notification])
 def inbox(db: DB):
     prefs = db.one("SELECT lock_screen FROM preferences WHERE user_id=?", db.uid)
     label = "Scope reminder" if prefs and prefs.lock_screen == "generic" else "Scope"
@@ -317,7 +318,7 @@ def inbox(db: DB):
     ]
 
 
-@router.post("/notifications/{i}/read")
+@router.post("/notifications/{i}/read", response_model=out.Seen)
 def mark_read(i: RecordId, db: DB):
     one(db, "SELECT n.id" + VISIBLE + " AND n.id=?", db.uid, i)
     db.run("UPDATE notifications SET read_at=COALESCE(read_at,?) WHERE id=?", now(), i)

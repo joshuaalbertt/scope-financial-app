@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Request
 from pydantic import EmailStr, Field, SecretStr, StrictBool, StringConstraints
 
+from . import responses as out
 from .common import (
     DB,
     Body,
@@ -133,7 +134,7 @@ def revoke_all(db):
     db.run("UPDATE sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL", now(), db.uid)
 
 
-@router.post("/admin/registration-invitations")
+@router.post("/admin/registration-invitations", response_model=out.Registration)
 def issue_registration(db: DB):
     check(db.user.admin)
     raw = token()
@@ -148,7 +149,7 @@ def issue_registration(db: DB):
     return {"id": iid, "invitation_token": raw, "expires_at": expiry}
 
 
-@router.post("/admin/registration-invitations/{iid}/revoke")
+@router.post("/admin/registration-invitations/{iid}/revoke", response_model=out.Revoked)
 def revoke_registration(iid: RecordId, db: DB):
     check(db.user.admin)
     check(
@@ -164,7 +165,7 @@ def revoke_registration(iid: RecordId, db: DB):
     return {"revoked": True}
 
 
-@router.post("/auth/register", status_code=201)
+@router.post("/auth/register", status_code=201, response_model=out.Registered)
 def register(data: Register, request: Request):
     throttle(request, "register", normalized(data.email))
     with transaction(request.app.state.engine) as db:
@@ -183,7 +184,7 @@ def register(data: Register, request: Request):
         return {**create_user(db, data), **session(db)}
 
 
-@router.post("/auth/login")
+@router.post("/auth/login", response_model=out.SessionToken)
 def login(data: Login, request: Request):
     email = normalized(data.email)
     throttle(request, "login", email)
@@ -200,7 +201,7 @@ def login(data: Login, request: Request):
         return session(db)
 
 
-@router.post("/auth/recover")
+@router.post("/auth/recover", response_model=out.Recovery)
 def recover(data: Recover, request: Request):
     email = normalized(data.email)
     throttle(request, "recover", email)
@@ -228,14 +229,14 @@ def recover(data: Recover, request: Request):
         return {"recovery_code": rotate(db, db.uid)}
 
 
-@router.post("/auth/recovery-code/rotate")
+@router.post("/auth/recovery-code/rotate", response_model=out.Recovery)
 def rotate_code(data: Confirm, db: DB):
     check(verify(db.user.password_hash, data.password.get_secret_value()))
     db.audit("recovery.rotated")
     return {"recovery_code": rotate(db, db.uid)}
 
 
-@router.post("/auth/password")
+@router.post("/auth/password", response_model=out.LoginRequired)
 def password(data: Change, db: DB):
     check(verify(db.user.password_hash, data.password.get_secret_value()))
     db.run(
@@ -248,7 +249,7 @@ def password(data: Change, db: DB):
     return {"login_required": True}
 
 
-@router.get("/auth/sessions")
+@router.get("/auth/sessions", response_model=list[out.SessionInfo])
 def sessions(db: DB):
     return db.rows(
         """SELECT id,created_at,last_seen_at,expires_at,id=? AS current_session FROM sessions
@@ -259,7 +260,7 @@ def sessions(db: DB):
     )
 
 
-@router.post("/auth/sessions/{sid}/revoke")
+@router.post("/auth/sessions/{sid}/revoke", response_model=out.Revoked)
 def revoke_session(sid: RecordId, db: DB):
     check(
         db.run(
@@ -275,17 +276,17 @@ def revoke_session(sid: RecordId, db: DB):
     return {"revoked": True}
 
 
-@router.post("/auth/logout")
+@router.post("/auth/logout", response_model=out.Revoked)
 def logout(db: DB):
     return revoke_session(db.user.sid, db)
 
 
-@router.get("/me")
+@router.get("/me", response_model=out.Profile)
 def me(db: DB):
     return db.one("SELECT id,email,username,display_name,bio,admin FROM users WHERE id=?", db.uid)
 
 
-@router.patch("/me")
+@router.patch("/me", response_model=out.Profile)
 def profile(data: Profile, db: DB):
     db.run(
         "UPDATE users SET display_name=?,username=?,normalized_username=?,bio=? WHERE id=?",
@@ -299,7 +300,7 @@ def profile(data: Profile, db: DB):
     return me(db)
 
 
-@router.post("/me/delete")
+@router.post("/me/delete", response_model=out.Deleted)
 def remove_account(data: Delete, db: DB):
     check(data.confirm and verify(db.user.password_hash, data.password.get_secret_value()))
     if db.user.admin:

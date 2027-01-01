@@ -7,6 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
+from . import responses as out
 from .common import DB, RecordId
 from .planning import usage_view
 from .services.finance import one, today
@@ -50,7 +51,7 @@ def calendar_periods(db, w, actor):
     )
 
 
-@router.get("/periods")
+@router.get("/periods", response_model=out.Periods)
 def periods(w: RecordId, db: DB):
     return calendar_periods(db, w, membership(db, w))
 
@@ -223,17 +224,17 @@ def summarize(db, w, actor, year, month, member):
     )
 
 
-@router.get("/reports/monthly")
+@router.get("/reports/monthly", response_model=out.Report)
 def monthly(w: RecordId, year: Year, month: Month, db: DB, member: FilterId | None = None):
     return summarize(db, w, require_permission(db, w, P.REPORT), year, month, member)
 
 
-@router.get("/reports/annual")
+@router.get("/reports/annual", response_model=out.Report)
 def annual(w: RecordId, year: Year, db: DB, member: FilterId | None = None):
     return summarize(db, w, require_permission(db, w, P.REPORT), year, None, member)
 
 
-@router.get("/reports/breakdown")
+@router.get("/reports/breakdown", response_model=out.Breakdown)
 def breakdown(
     w: RecordId,
     year: Year,
@@ -255,7 +256,7 @@ def breakdown(
     return dict(currency=actor.currency, items=[display(x) for x in rollup(selected)])
 
 
-@router.get("/home")
+@router.get("/home", response_model=out.Home)
 def home(w: RecordId, year: Year, month: Month, db: DB, member: FilterId | None = None):
     actor = membership(db, w)
     data = summarize(db, w, actor, year, month, member)

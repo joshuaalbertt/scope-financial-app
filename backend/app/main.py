@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.exceptions import HTTPException
 
 from . import debts as debts_service
+from . import responses as out
 from .accounts import router as accounts
 from .activity import router as activity
 from .adjustments import router as adjustments
@@ -45,7 +46,14 @@ def create_app(path: Path | None = None, key: bytes | None = None):
             await task
             engine.dispose()
 
-    app = FastAPI(title="Scope", version="0.3.0", lifespan=lifespan)
+    app = FastAPI(
+        title="Scope",
+        version="0.4.0",
+        lifespan=lifespan,
+        responses={
+            status: {"model": out.Error} for status in (400, 401, 403, 404, 409, 413, 422, 429, 503)
+        },
+    )
     app.state.engine = engine
     app.state.key = key
 
@@ -90,7 +98,7 @@ def create_app(path: Path | None = None, key: bytes | None = None):
             status_code=status,
         )
 
-    @app.get("/api/v1/health")
+    @app.get("/api/v1/health", response_model=out.Health)
     def health():
         with transaction(engine, False) as db:
             return {

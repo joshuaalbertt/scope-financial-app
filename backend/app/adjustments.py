@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter
 
+from . import responses as out
 from .common import DB, Body, RecordId, check
 from .debts import view
 from .domain.amounts import Split, bounded, distribute, positive
@@ -109,7 +110,7 @@ def apply(db, w, t, data, refund):
     return result
 
 
-@router.post("/refunds/preview")
+@router.post("/refunds/preview", response_model=out.RefundPreview)
 def refund_preview(w: RecordId, t: RecordId, data: Refund, db: DB):
     db.actor = require_permission(db, w, P.CREATE)
     db.run("SAVEPOINT preview")
@@ -129,13 +130,13 @@ def refund_preview(w: RecordId, t: RecordId, data: Refund, db: DB):
         db.run("RELEASE preview")
 
 
-@router.post("/refunds", status_code=201)
+@router.post("/refunds", status_code=201, response_model=out.Adjusted)
 @write(P.CREATE)
 def refund(w: RecordId, t: RecordId, data: Refund, db: DB, key: Key):
     return apply(db, w, t, data, True)
 
 
-@router.post("/corrections", status_code=201)
+@router.post("/corrections", status_code=201, response_model=out.Adjusted)
 @write(P.EDIT)
 def correction(w: RecordId, t: RecordId, data: Adjustment, db: DB, key: Key):
     return apply(db, w, t, data, False)

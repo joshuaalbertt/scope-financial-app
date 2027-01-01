@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Response
 from PIL import Image, ImageOps
 from pydantic import Field
 
+from . import responses as out
 from .common import DB, Body, check
 
 router = APIRouter()
@@ -14,7 +15,7 @@ class Photo(Body):
     content: str = Field(max_length=1400000, min_length=4)
 
 
-@router.put("/me/photo")
+@router.put("/me/photo", response_model=out.Saved)
 def save_photo(data: Photo, db: DB):
     try:
         raw = base64.b64decode(data.content, validate=True)
@@ -40,14 +41,20 @@ def save_photo(data: Photo, db: DB):
     return {"saved": True}
 
 
-@router.get("/me/photo")
+@router.get(
+    "/me/photo",
+    response_class=Response,
+    responses={
+        200: {"content": {"image/jpeg": {"schema": {"type": "string", "format": "binary"}}}}
+    },
+)
 def read_photo(db: DB):
     row = db.one("SELECT jpeg FROM avatars WHERE user_id=?", db.uid)
     check(row, 404, "not_found")
     return Response(content=row.jpeg, media_type="image/jpeg")
 
 
-@router.delete("/me/photo")
+@router.delete("/me/photo", response_model=out.Deleted)
 def delete_photo(db: DB):
     db.run("DELETE FROM avatars WHERE user_id=?", db.uid)
     db.audit("photo.deleted")

@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Query
 
+from . import responses as out
 from .common import DB, RecordId, check
 from .services.finance import Day, valid_day
 from .services.ledger import snapshot
@@ -8,7 +9,7 @@ from .workspaces import membership
 router = APIRouter(prefix="/workspaces/{w}")
 
 
-@router.get("/transactions")
+@router.get("/transactions", response_model=out.History)
 def history(
     w: RecordId,
     db: DB,
