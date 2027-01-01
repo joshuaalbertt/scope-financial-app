@@ -5,7 +5,7 @@ from threading import Barrier
 from uuid import uuid4
 
 import pytest
-from finance_cases import read, send
+from finance_cases import draft, prepare, read, send
 from sqlalchemy import event
 from sqlalchemy.exc import IntegrityError
 from test_debts import setup
@@ -13,6 +13,7 @@ from test_transfers import movement
 from test_workspaces import create, spaces
 from test_workspaces import group as group
 
+from app import ledger
 from app.common import transaction
 
 
@@ -72,6 +73,30 @@ def test_same_key_one_fee_and_append_only_audit(client, admin):
             db.rows("SELECT * FROM audit_trail WHERE action='transfer.completed' ORDER BY id")
             == events
         )
+
+
+def test_invalid_response_rolls_back_before_retry(client, group, monkeypatch, caplog):
+    h, _, path, _, _, category = prepare(client, group)
+    key = uuid4()
+    save = ledger.save
+
+    def invalid(*args):
+        result = save(*args)
+        return dict(result, unexpected="internal-only-synthetic-field")
+
+    url = path + "/transactions"
+    payload = draft(category, "12")
+    with monkeypatch.context() as m:
+        m.setattr(ledger, "save", invalid)
+        result = send(client, h, url, payload, key=key, status=500)
+    assert result["code"] == "invalid_response"
+    assert "internal-only-synthetic-field" not in str(result) + caplog.text
+    with transaction(client.app.state.engine, False) as db:
+        assert not db.one("SELECT id FROM transactions")
+        assert not db.one("SELECT id FROM audit_events WHERE action='transaction.created'")
+        assert not db.one("SELECT actor FROM receipts WHERE request_key=?", str(key))
+    send(client, h, url, payload, key=key, status=201)
+    assert read(client, h, path + "/balances")["balance"] == "-12.00"
 
 
 def test_two_goals_share_one_balance(client, admin):

@@ -5,9 +5,10 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
+from fastapi.exceptions import RequestValidationError, ResponseValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 from starlette.exceptions import HTTPException
 
 from . import debts as debts_service
@@ -58,7 +59,19 @@ def create_app(path: Path | None = None, key: bytes | None = None):
         version="0.4.0",
         lifespan=lifespan,
         responses={
-            status: {"model": out.Error} for status in (400, 401, 403, 404, 409, 413, 422, 429, 503)
+            **{
+                status: {"model": out.Error}
+                for status in (400, 401, 403, 404, 409, 413, 422, 429, 500)
+            },
+            503: {
+                "model": out.Error,
+                "headers": {
+                    "Retry-After": {
+                        "schema": {"type": "integer", "minimum": 1},
+                        "description": "Delay in seconds before retrying with the original key.",
+                    }
+                },
+            },
         },
     )
     app.state.engine = engine
@@ -80,6 +93,8 @@ def create_app(path: Path | None = None, key: bytes | None = None):
 
     @app.exception_handler(HTTPException)
     @app.exception_handler(RequestValidationError)
+    @app.exception_handler(ResponseValidationError)
+    @app.exception_handler(PoolTimeout)
     @app.exception_handler(IntegrityError)
     @app.exception_handler(OperationalError)
     async def error(request, exc):
@@ -91,6 +106,11 @@ def create_app(path: Path | None = None, key: bytes | None = None):
                 for e in exc.errors()
                 if e["loc"] and e["type"] != "extra_forbidden"
             ]
+        elif isinstance(exc, ResponseValidationError):
+            # Never echo or log a response that failed validation, including credentials.
+            status, code = 500, "invalid_response"
+        elif isinstance(exc, PoolTimeout):
+            status, code = 503, "storage_unavailable"
         elif isinstance(exc, IntegrityError):
             status, code = 409, "conflict"
         elif isinstance(exc, OperationalError):
