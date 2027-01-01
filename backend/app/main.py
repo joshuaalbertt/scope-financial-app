@@ -96,6 +96,7 @@ def create_app(path: Path | None = None, key: bytes | None = None):
         return JSONResponse(
             {"code": code, "request_id": request.state.request_id, **details},
             status_code=status,
+            headers={"Retry-After": "1"} if status == 503 else None,
         )
 
     @app.get("/api/v1/health", response_model=out.Health)
