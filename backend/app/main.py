@@ -15,6 +15,7 @@ from . import responses as out
 from .accounts import router as accounts
 from .activity import router as activity
 from .adjustments import router as adjustments
+from .backup import BackupPlan
 from .common import transaction
 from .db import database_path, engine_for
 from .debts import router as debts
@@ -32,19 +33,25 @@ def create_app(path: Path | None = None, key: bytes | None = None):
     key = key or os.environ.get("SCOPE_SECRET", "").encode()
     if len(key) < 32:
         raise RuntimeError("Set SCOPE_SECRET to a persistent secret of at least 32 random bytes")
-    engine = engine_for(path or database_path())
+    database = path or database_path()
+    plan = BackupPlan.configured(database)
+    engine = engine_for(database)
 
     @asynccontextmanager
     async def lifespan(app):
         stop = asyncio.Event()
         await asyncio.to_thread(debts_service.run_due, engine)
-        task = asyncio.create_task(debts_service.worker(engine, stop))
+        tasks = [asyncio.create_task(debts_service.worker(engine, stop))]
+        if plan:
+            tasks.append(asyncio.create_task(plan.worker(stop)))
         try:
             yield
         finally:
             stop.set()
-            await task
-            engine.dispose()
+            try:
+                await asyncio.gather(*tasks)
+            finally:
+                engine.dispose()
 
     app = FastAPI(
         title="Scope",

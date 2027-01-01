@@ -6,6 +6,7 @@ __pycache__/
 .coverage
 .env*
 *.sqlite*
+*.scopebak
 *.db
 *.db-*
 *.pem

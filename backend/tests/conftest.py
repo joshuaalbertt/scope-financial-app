@@ -9,6 +9,12 @@ from app.db import migrate
 from app.main import create_app
 
 
+@pytest.fixture(autouse=True)
+def isolate_backup(monkeypatch):
+    monkeypatch.delenv("SCOPE_BACKUP_DIR", raising=False)
+    monkeypatch.delenv("SCOPE_BACKUP_KEY_FILE", raising=False)
+
+
 def pytest_addoption(parser):
     parser.addoption(
         "--check-api-coverage",
@@ -37,7 +43,7 @@ def contract(tmp_path_factory, request):
 
 @pytest.fixture
 def client(tmp_path, contract):
-    path = tmp_path / "api.db"
+    path = tmp_path / "live" / "api.db"
     migrate(path)
     app = create_app(path, secrets.token_bytes(32))
     with TestClient(app) as c:
